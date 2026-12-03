@@ -4,7 +4,7 @@ import PipelineMap from "./PipelineMap.jsx";
 import { SourcePanel, ProcessingPanel } from "./Controls.jsx";
 import { KafkaPanel, SparkPanel, HdfsPanel, PgPanel, ActivityPanel } from "./Panels.jsx";
 
-// Thăm dò /api/state mỗi 1,5 giây (backend dùng chung ảnh chụp ~1 giây cho mọi trình duyệt)
+// Thăm dò /api/state mỗi 5 giây (backend dùng chung một ảnh chụp cho mọi trình duyệt)
 function useLiveState(runId) {
   const [s, setS] = useState(null);
   const [live, setLive] = useState(false);
@@ -19,7 +19,7 @@ function useLiveState(runId) {
         const d = await r.json();
         if (!stop) { setS(d); setLive(true); }
       } catch { if (!stop) setLive(false); }
-      if (!stop) timer = setTimeout(tick, 1500);
+      if (!stop) timer = setTimeout(tick, 5000);
     };
     tick();
     return () => { stop = true; clearTimeout(timer); };
@@ -87,7 +87,7 @@ export default function App() {
       if (!runId && d.runs.length) setRunId(d.runs[0].run_id);
     } catch { /* backend chưa sẵn sàng */ }
   };
-  useEffect(() => { reload(); const t = setInterval(reload, 10000); return () => clearInterval(t); }, []);
+  useEffect(() => { reload(); const t = setInterval(reload, 30000); return () => clearInterval(t); }, []);
   useEffect(() => { if (runId) localStorage.setItem("cc-run", runId); }, [runId]);
 
   const run = runs.find((r) => r.run_id === runId);

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { bytes, num, rate, vndShort } from "./lib.js";
 
 // Bản đồ pipeline: các nút là dịch vụ thật, hạt chạy trên cạnh có mật độ theo tốc độ ĐO ĐƯỢC
-// (chênh lệch offset Kafka, checkpoint Spark, pipeline_batches, invalid_counts trong ~20 giây gần nhất).
+// (chênh lệch offset Kafka, checkpoint Spark, pipeline_batches, invalid_counts trong ~30 giây gần nhất).
 
 const NODES = {
   gen: { x: 20, y: 24, w: 200, h: 140, title: "Bộ sinh JSON" },
@@ -99,7 +99,7 @@ export default function PipelineMap({ s }) {
 
   return (
     <section className="card map">
-      <h2>Bản đồ pipeline <small>hạt = bản ghi; mật độ theo tốc độ đo thật trong ~20 giây gần nhất</small></h2>
+      <h2>Bản đồ pipeline <small>hạt = bản ghi; mật độ theo tốc độ đo thật trong ~30 giây gần nhất</small></h2>
       <svg viewBox="0 0 1110 400" className="map-svg">
         {EDGES.map((e) => (
           <path key={e.id} ref={(el) => (paths.current[e.id] = el)} d={e.d} fill="none"

@@ -22,6 +22,7 @@ SPARK_MASTER = os.getenv("SPARK_MASTER_URL", "http://spark-master:8080")
 SPARK_APP_HOST = os.getenv("SPARK_APP_HOST", "spark-master")
 SPARK_APP_PORTS = range(4040, 4045)
 TIMEOUT = 2.5
+CACHE_SECONDS = 4.5
 
 
 def _block(fn, *a):
@@ -163,14 +164,13 @@ def spark_apps(run_id):
         for a in lst:
             if not a["name"].endswith(f"-{run_id}"):
                 continue
-            jobs = requests.get(f"{base}/{a['id']}/jobs", timeout=TIMEOUT).json()
+            # chỉ job đang chạy: danh sách đầy đủ của app streaming có tới hàng nghìn job
+            jobs = requests.get(f"{base}/{a['id']}/jobs", params={"status": "running"}, timeout=TIMEOUT).json()
             stages = requests.get(f"{base}/{a['id']}/stages", params={"status": "active"}, timeout=TIMEOUT).json()
             ex = requests.get(f"{base}/{a['id']}/executors", timeout=TIMEOUT).json()
             apps.append({
                 "id": a["id"], "name": a["name"], "port": port,
-                "jobs": {s: sum(1 for j in jobs if j["status"] == s) for s in ("RUNNING", "SUCCEEDED", "FAILED")},
-                "recent_jobs": [{"id": j["jobId"], "name": j["name"][:80], "status": j["status"],
-                                 "tasks": j["numTasks"], "done": j["numCompletedTasks"]} for j in jobs[:6]],
+                "running_jobs": len(jobs),
                 "active_stages": [{"id": s["stageId"], "name": s["name"][:80], "tasks": s["numTasks"],
                                    "done": s["numCompleteTasks"], "active": s["numActiveTasks"]} for s in stages],
                 "executors": [{"id": e["id"], "host": e["hostPort"], "cores": e["totalCores"],
@@ -237,7 +237,7 @@ def pg_runs():
 
 # ---------------------------------------------------------------- tốc độ (đo từ chênh lệch giữa các mẫu)
 class Rates:
-    def __init__(self, window=20.0):  # micro-batch 5–10 s nên cửa sổ phải bao vài batch
+    def __init__(self, window=30.0):  # mẫu mỗi 5 s, micro-batch 5–10 s: cửa sổ phải bao vài batch
         self.window = window
         self.h = collections.defaultdict(collections.deque)
 
@@ -255,7 +255,8 @@ class Rates:
 
 
 class Snapshotter:
-    """Gộp mọi khối thành một ảnh chụp; ảnh của mỗi lần chạy được dùng chung trong ~1 giây."""
+    """Gộp mọi khối thành một ảnh chụp; ảnh của mỗi lần chạy được dùng chung trong CACHE_SECONDS
+    (giao diện hỏi mỗi 5 giây, nên mỗi lần hỏi nhận ảnh mới mà nhiều trình duyệt không làm tăng tải)."""
 
     def __init__(self, kafka, jobs_fn, extra_fn):
         self.kafka = kafka
@@ -269,7 +270,7 @@ class Snapshotter:
     def get(self, run_id):
         with self.lock:
             hit = self.cache.get(run_id)
-            if hit and time.time() - hit[0] < 1.0:
+            if hit and time.time() - hit[0] < CACHE_SECONDS:
                 return hit[1]
             snap = self._collect(run_id)
             self.cache[run_id] = (time.time(), snap)

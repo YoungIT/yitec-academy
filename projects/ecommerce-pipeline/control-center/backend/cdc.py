@@ -110,14 +110,20 @@ UPDATES = {
 }
 
 
-def update_orders(conn, run_id, action, n):
-    """Cập nhật n đơn đang 'placed + pending' (đơn cũ nhất trước). Trả về số dòng đổi."""
+def random_update(conn, run_id, n, rng=random):
+    """Chọn ngẫu nhiên tối đa n đơn đang 'placed + pending'; mỗi đơn được thanh toán thành công, thanh toán lỗi
+    hoặc bị hủy (ngẫu nhiên). Trả về {hành động: số đơn}."""
+    done = {}
     with conn.cursor() as cur:
-        cur.execute(f"""UPDATE shop_src.orders SET {UPDATES[action]}, updated_at = clock_timestamp()
-                        WHERE order_id IN (SELECT order_id FROM shop_src.orders
-                                           WHERE run_id = %s AND status = 'placed' AND payment_status = 'pending'
-                                           ORDER BY created_at LIMIT %s)""", (run_id, n))
-        return cur.rowcount
+        cur.execute("""SELECT order_id FROM shop_src.orders
+                       WHERE run_id = %s AND status = 'placed' AND payment_status = 'pending'
+                       ORDER BY random() LIMIT %s""", (run_id, n))
+        for (oid,) in cur.fetchall():
+            action = rng.choices(list(UPDATES), weights=[6, 2, 2])[0]
+            cur.execute(f"UPDATE shop_src.orders SET {UPDATES[action]}, updated_at = clock_timestamp() "
+                        "WHERE order_id = %s", (oid,))
+            done[action] = done.get(action, 0) + 1
+    return done
 
 
 # ---------------------------------------------------------------- connector
@@ -159,8 +165,14 @@ def poll_once(conn, run_id, produce, limit=500):
 
 
 def status(conn, run_id):
-    """Vị trí connector + độ trễ (số dòng nguồn chưa chụp, tuổi của thay đổi cũ nhất chưa chụp)."""
+    """Vị trí connector + độ trễ (số dòng nguồn chưa chụp, tuổi của thay đổi cũ nhất chưa chụp).
+    Schema nguồn chỉ được tạo khi người dùng thao tác với nguồn DB; trước đó trả về số 0."""
     with conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('shop_src.cdc_offsets')")
+        if cur.fetchone()[0] is None:
+            conn.rollback()
+            return {"position_updated_at": None, "position_order_id": None, "rows_captured": 0, "events_produced": 0,
+                    "last_poll_at": None, "source_rows": 0, "lag_rows": 0, "lag_seconds": 0.0, "pending_orders": 0}
         cur.execute("""
             SELECT o.last_updated_at, o.last_order_id, coalesce(o.rows_captured, 0), coalesce(o.events_produced, 0),
                    o.last_poll_at,

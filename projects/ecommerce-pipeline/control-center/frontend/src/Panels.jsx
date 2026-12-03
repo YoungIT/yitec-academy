@@ -11,7 +11,7 @@ function block(b, render) {
 }
 
 // ---------------------------------------------------------------- Kafka: 3 partition vẽ như log
-const CELLS = 48;
+const CELLS = 20;
 
 function PartitionLog({ p, batch }) {
   const cls = (o) => (p.consumer !== null && p.consumer !== undefined && o < p.consumer ? "cell done"
@@ -44,15 +44,12 @@ function PartitionLog({ p, batch }) {
 function Inspector({ runId }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
-  const [auto, setAuto] = useState(false);
   const load = () => api(`/api/runs/${encodeURIComponent(runId)}/kafka/tail?n=5`).then((d) => { setData(d); setErr(null); }, (e) => setErr(e.message));
   useEffect(() => { setData(null); }, [runId]);
-  useEffect(() => { if (!auto) return; load(); const t = setInterval(load, 3000); return () => clearInterval(t); }, [auto, runId]);
   const rows = data ? Object.values(data.partitions).flat().sort((a, b) => b.timestamp - a.timestamp) : [];
   return (
     <div className="inspector">
-      <div className="btns"><button onClick={load}>Xem 5 bản ghi cuối mỗi partition</button>
-        <label className="check"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> tự làm mới 3 s</label></div>
+      <div className="btns"><button onClick={load}>Xem 5 bản ghi cuối mỗi partition</button></div>
       {err && <div className="err">{err}</div>}
       {data && <table className="msgs"><thead><tr><th>P</th><th>offset</th><th>key</th><th>value</th></tr></thead><tbody>
         {rows.map((m) => (<tr key={`${m.partition}-${m.offset}`}><td>{m.partition}</td><td>{m.offset}</td>
@@ -131,7 +128,7 @@ export function SparkPanel({ s }) {
       </>)}
       {s?.apps?.ok && s.apps.apps.map((a) => (
         <div key={a.id} className="appdetail">
-          <div><b>{a.name}</b> <small>(UI cổng {a.port})</small> · job: {a.jobs.SUCCEEDED} xong, {a.jobs.RUNNING} chạy, {a.jobs.FAILED} lỗi
+          <div><b>{a.name}</b> <small>(UI cổng {a.port})</small> · job đang chạy: {a.running_jobs}{" "}
             · executor: {a.executors.map((e) => `${e.host.split(":")[0]} (${e.done} task)`).join(", ")}</div>
           {a.active_stages.map((st) => <div key={st.id} className="progress"><span>stage {st.id} {st.name.slice(0, 40)}: {st.done}/{st.tasks}</span>
             <div className="bar"><div style={{ width: `${(st.done / Math.max(1, st.tasks)) * 100}%` }} /></div></div>)}

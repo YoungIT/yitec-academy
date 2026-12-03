@@ -15,15 +15,27 @@ function useAction() {
   return [run, busy, view];
 }
 
-// ---------------------------------------------------------------- a. Bộ sinh JSON
+// ---------------------------------------------------------------- a. Bộ sinh JSON (+ sự kiện đặc biệt)
+// [loại, nhãn, bộ đếm cần theo dõi, cách lấy giá trị bộ đếm từ ảnh chụp]
+const SPECIALS = [
+  ["valid_order", "Một đơn hợp lệ", "Đơn hợp lệ", (s) => s?.pg?.kpis?.orders],
+  ["duplicate", "Bản trùng", "Trùng bị loại", (s) => (s?.pg?.status?.spark_duplicates ?? 0) + (s?.pg?.status?.pg_duplicates ?? 0)],
+  ["late", "Sự kiện muộn hơn watermark", "Muộn bị loại", (s) => s?.pg?.status?.dropped_late],
+  ["malformed", "JSON hỏng", "malformed_json", (s) => invalidOf(s, "malformed_json")],
+  ["unknown_product", "Sản phẩm lạ (P999)", "unknown_product", (s) => invalidOf(s, "unknown_product")],
+];
+const invalidOf = (s, r) => (s?.pg?.invalid_by_reason || []).find((x) => x.reason === r)?.n ?? 0;
+
 function GeneratorTab({ s, runId, disabled }) {
-  const [total, setTotal] = useState(2000);
-  const [rateV, setRateV] = useState(200);
+  const [total, setTotal] = useState(500);
+  const [rateV, setRateV] = useState(50);
   const [duration, setDuration] = useState(0);
+  const [kind, setKind] = useState(SPECIALS[0][0]);
   const [act, busy, msg] = useAction();
   const g = s?.generator || {};
   const running = g.job?.running;
   const start = (body) => act(() => api(`/api/runs/${runId}/generator/start`, body));
+  const special = SPECIALS.find((x) => x[0] === kind);
   return (
     <div>
       <p className="hint">Dùng lại bộ sinh kịch bản của dự án (cùng seed, có nhiễu: trùng, muộn, sai định dạng).
@@ -37,12 +49,17 @@ function GeneratorTab({ s, runId, disabled }) {
         <button className="primary" disabled={disabled || busy || running}
                 onClick={() => start({ total: Number(total), rate: Number(rateV), duration: Number(duration) })}>▶ Bắt đầu gửi</button>
         <button disabled={disabled || busy || !running} onClick={() => act(() => api(`/api/runs/${runId}/generator/stop`, {}))}>■ Dừng</button>
-      </div>
-      <div className="btns">
         <span className="hint">Gửi nhanh:</span>
-        {[1, 100, 1000].map((n) => (
-          <button key={n} disabled={disabled || busy || running} onClick={() => start({ total: n, rate: 0, duration: 0 })}>
-            +{num(n)}</button>))}
+        {[1, 100].map((n) => (
+          <button key={n} disabled={disabled || busy || running} onClick={() => start({ total: n, rate: 0, duration: 0 })}>+{n}</button>))}
+      </div>
+      <div className="btns special-row" title="Gửi đúng một trường hợp; bộ đếm đổi sau micro-batch kế tiếp (streaming phải đang chạy)">
+        <span className="hint">Đặc biệt:</span>
+        <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          {SPECIALS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
+        <button disabled={disabled || busy} onClick={() => act(() => api(`/api/runs/${runId}/special`, { kind }))}>Gửi</button>
+        <span className="counter"><small>{special[2]}</small> <b>{num(special[3](s))}</b></span>
       </div>
       {msg}
       <div className="status">
@@ -58,8 +75,8 @@ function GeneratorTab({ s, runId, disabled }) {
 
 const KIND_LABEL = {
   event: "hợp lệ", dirty: "bẩn (sửa được)", duplicate: "trùng", late: "muộn", malformed: "sai định dạng",
-  special_order: "đơn hợp lệ (nút)", special_duplicate: "trùng (nút)", special_late: "muộn (nút)",
-  special_malformed: "JSON hỏng (nút)", special_unknown_product: "SP lạ (nút)", custom: "JSON tùy chỉnh",
+  special_order: "đơn hợp lệ (đặc biệt)", special_duplicate: "trùng (đặc biệt)", special_late: "muộn (đặc biệt)",
+  special_malformed: "JSON hỏng (đặc biệt)", special_unknown_product: "SP lạ (đặc biệt)", custom: "JSON tùy chỉnh",
 };
 
 function KindCounts({ byKind }) {
@@ -68,38 +85,7 @@ function KindCounts({ byKind }) {
   return <div className="chips">{e.map(([k, v]) => <span key={k} className="chip">{KIND_LABEL[k] || k}: <b>{num(v)}</b></span>)}</div>;
 }
 
-// ---------------------------------------------------------------- b. Sự kiện đặc biệt
-function SpecialTab({ s, runId, disabled }) {
-  const [act, busy, msg] = useAction();
-  const st = s?.pg?.status || {};
-  const inv = Object.fromEntries((s?.pg?.invalid_by_reason || []).map((r) => [r.reason, r.n]));
-  const items = [
-    ["valid_order", "Một đơn hợp lệ", "1 dòng hàng + thanh toán thành công", "Đơn hợp lệ", s?.pg?.kpis?.orders],
-    ["duplicate", "Bản trùng", "gửi lại event_id vừa gửi", "Trùng bị loại (Spark + PG)", (st.spark_duplicates ?? 0) + (st.pg_duplicates ?? 0)],
-    ["late", "Sự kiện muộn", "event_time cũ hơn watermark", "Muộn bị loại", st.dropped_late],
-    ["malformed", "JSON hỏng", "chuỗi JSON bị cắt cụt", "malformed_json", inv.malformed_json ?? 0],
-    ["unknown_product", "Sản phẩm lạ", "product_id P999", "unknown_product", inv.unknown_product ?? 0],
-  ];
-  return (
-    <div>
-      <p className="hint">Mỗi nút gửi đúng một trường hợp vào topic. Theo dõi bộ đếm bên phải thay đổi sau micro-batch kế tiếp
-        (streaming phải đang chạy; “muộn” chỉ bị loại ở streaming vì batch không dùng watermark).</p>
-      <table className="special">
-        <tbody>
-          {items.map(([kind, label, desc, counter, val]) => (
-            <tr key={kind}>
-              <td><button disabled={disabled || busy} onClick={() => act(() => api(`/api/runs/${runId}/special`, { kind }))}>{label}</button></td>
-              <td className="hint">{desc}</td>
-              <td className="counter"><small>{counter}</small><b>{num(val)}</b></td>
-            </tr>))}
-        </tbody>
-      </table>
-      {msg}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- c. JSON tùy chỉnh
+// ---------------------------------------------------------------- b. JSON tùy chỉnh
 function CustomTab({ s, runId, disabled }) {
   const [text, setText] = useState("");
   const [lines, setLines] = useState(null);
@@ -147,7 +133,7 @@ function CustomTab({ s, runId, disabled }) {
   );
 }
 
-// ---------------------------------------------------------------- d. Nguồn cơ sở dữ liệu
+// ---------------------------------------------------------------- c. Nguồn cơ sở dữ liệu
 function DbTab({ s, runId, disabled }) {
   const [n, setN] = useState(5);
   const [act, busy, msg] = useAction();
@@ -163,14 +149,9 @@ function DbTab({ s, runId, disabled }) {
         pipeline chỉ ghi thêm (append-only) nên doanh thu đã tính không bị trừ (xem “Giới hạn đã biết” trong README).</p>
       <div className="btns">
         <label>N <input type="number" min={1} max={1000} value={n} onChange={(e) => setN(e.target.value)} style={{ width: 70 }} /></label>
-        <button disabled={disabled || busy} onClick={() => post("insert", { n: Number(n) })}>INSERT N đơn</button>
-      </div>
-      <div className="btns">
-        <button disabled={disabled || busy} onClick={() => post("update", { action: "pay_success", n: Number(n) })}>Thanh toán thành công N đơn</button>
-        <button disabled={disabled || busy} onClick={() => post("update", { action: "pay_failed", n: Number(n) })}>Thanh toán lỗi</button>
-        <button disabled={disabled || busy} onClick={() => post("update", { action: "cancel", n: Number(n) })}>Hủy N đơn</button>
-      </div>
-      <div className="btns">
+        <button disabled={disabled || busy} onClick={() => post("insert", { n: Number(n) })}>Thêm N đơn</button>
+        <button disabled={disabled || busy} title="Mỗi đơn đang chờ: thanh toán thành công, thanh toán lỗi hoặc hủy (ngẫu nhiên)"
+                onClick={() => post("update", { n: Number(n) })}>Cập nhật ngẫu nhiên</button>
         <button className={c.enabled ? "" : "primary"} disabled={disabled || busy}
                 onClick={() => post("connector", { enabled: !c.enabled })}>{c.enabled ? "■ Tắt connector" : "▶ Bật connector"}</button>
       </div>
@@ -186,12 +167,11 @@ function DbTab({ s, runId, disabled }) {
   );
 }
 
-const TABS = [["gen", "Bộ sinh JSON", GeneratorTab], ["special", "Sự kiện đặc biệt", SpecialTab],
-  ["custom", "JSON tùy chỉnh", CustomTab], ["db", "Nguồn DB", DbTab]];
+const TABS = [["gen", "Bộ sinh JSON", GeneratorTab], ["custom", "JSON tùy chỉnh", CustomTab], ["db", "Nguồn DB", DbTab]];
 
 export function SourcePanel(props) {
   const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("tab") || "gen");
-  const Tab = TABS.find((t) => t[0] === tab)[2];
+  const Tab = (TABS.find((t) => t[0] === tab) || TABS[0])[2];
   return (
     <section className="card">
       <h2>1 · Nguồn dữ liệu</h2>
@@ -258,7 +238,7 @@ export function ProcessingPanel({ s, runId, disabled }) {
         <div className="btns">
           <button className="primary" disabled={disabled || busy || batching} onClick={startBatch}>▶ Chạy batch</button>
         </div>
-        {batchApp && <div className="status">Ứng dụng {batchApp.id}: job xong {batchApp.jobs.SUCCEEDED}, đang chạy {batchApp.jobs.RUNNING}
+        {batchApp && <div className="status">Ứng dụng {batchApp.id}: job đang chạy {batchApp.running_jobs}
           {batchApp.active_stages.map((st) => <div key={st.id} className="progress"><span>stage {st.id}: {st.done}/{st.tasks} task</span>
             <div className="bar"><div style={{ width: `${(st.done / Math.max(1, st.tasks)) * 100}%` }} /></div></div>)}</div>}
         {res && <div className="result">

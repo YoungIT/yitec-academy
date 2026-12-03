@@ -1,4 +1,4 @@
-"""Control Center: API (giao diện thăm dò /api/state mỗi 1,5 giây) để tự điều khiển pipeline và xem dữ liệu thật chảy qua từng dịch vụ.
+"""Control Center: API (giao diện thăm dò /api/state mỗi 5 giây) để tự điều khiển pipeline và xem dữ liệu thật chảy qua từng dịch vụ.
 
 Lệnh Spark chạy qua docker.sock, nhưng CHỈ các lệnh trong commands.py (danh sách trắng).
 """
@@ -83,16 +83,11 @@ def pg():
     return conn
 
 
-_src_ready = {"done": False}
-
-
 def pg_src():
-    """Kết nối tới PostgreSQL, bảo đảm schema nguồn shop_src đã có (tạo idempotent, một lần)."""
+    """Kết nối cho thao tác với nguồn DB; tạo schema shop_src nếu chưa có (idempotent)."""
     conn = pg()
-    if not _src_ready["done"]:
-        cdc.ensure_schema(conn)
-        conn.commit()
-        _src_ready["done"] = True
+    cdc.ensure_schema(conn)
+    conn.commit()
     return conn
 
 
@@ -116,10 +111,12 @@ def running_jobs():
 
 
 def _tail(path, n=12):
+    """n dòng cuối, chỉ đọc 8 KB cuối tệp (log streaming lớn dần theo thời gian)."""
     if not os.path.exists(path):
         return []
-    with open(path, encoding="utf-8", errors="replace") as f:
-        return [ln.rstrip() for ln in f.readlines()[-n:]]
+    with open(path, "rb") as f:
+        f.seek(max(0, os.path.getsize(path) - 8192))
+        return [ln.rstrip() for ln in f.read().decode("utf-8", "replace").splitlines()[-n:]]
 
 
 def extra(run_id):
@@ -134,7 +131,7 @@ def extra(run_id):
         "job": None if not job else {k: job[k] for k in ("target", "rate", "sent", "started", "running")},
     }}
     try:
-        conn = pg_src()
+        conn = pg()
         try:
             out["cdc"] = {"ok": True, "enabled": run_id in connectors, **cdc.status(conn, run_id)}
         finally:
@@ -313,7 +310,6 @@ class DbInsert(BaseModel):
 
 
 class DbUpdate(BaseModel):
-    action: str
     n: int = Field(3, ge=1, le=1000)
 
 
@@ -336,15 +332,15 @@ def db_insert(run_id: str, body: DbInsert):
 @app.post("/api/runs/{run_id}/db/update")
 def db_update(run_id: str, body: DbUpdate):
     controllable(run_id)
-    if body.action not in cdc.UPDATES:
-        raise HTTPException(400, "action không hợp lệ")
     conn = pg_src()
     try:
-        n = cdc.update_orders(conn, run_id, body.action, body.n)
+        done = cdc.random_update(conn, run_id, body.n)
         conn.commit()
     finally:
         conn.close()
-    return log(run_id, "Nguồn DB: cập nhật", f"UPDATE {n} đơn: {cdc.UPDATES[body.action]}")
+    labels = {"pay_success": "thanh toán thành công", "pay_failed": "thanh toán lỗi", "cancel": "hủy"}
+    detail = ", ".join(f"{n} đơn {labels[k]}" for k, n in done.items()) or "không còn đơn chờ thanh toán"
+    return log(run_id, "Nguồn DB: cập nhật ngẫu nhiên", f"UPDATE {detail}")
 
 
 @app.post("/api/runs/{run_id}/db/connector")
@@ -436,11 +432,6 @@ def batch_start(run_id: str, body: BatchRange):
     if "stream" in jobs:
         msg += " (lưu ý: streaming cũng đang chạy)"
     return log(run_id, "Batch: khởi động", msg)
-
-
-@app.get("/api/activity")
-def get_activity(run_id: str | None = None):
-    return [a for a in activity if run_id is None or a["run_id"] == run_id][-200:]
 
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")

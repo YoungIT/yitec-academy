@@ -86,22 +86,21 @@ giảm giá 20%) → 90 phút bình thường. Kịch bản nằm ở `generator
 `make control` build và chạy dịch vụ `control-center` (FastAPI + React, chỉ mở ở `127.0.0.1:26500`). Trang chính là
 **bản đồ pipeline**: Bộ sinh / Nguồn DB → Kafka → Spark → HDFS + PostgreSQL. Mỗi nút đọc số liệu **thật** của dịch vụ
 (nút nào không truy cập được thì hiện “không truy cập được”, phần còn lại vẫn chạy). Hạt chạy trên các cạnh có mật độ theo
-tốc độ đo được trong ~20 giây gần nhất. Giao diện tự làm mới mỗi 1,5 giây.
+tốc độ đo được trong ~30 giây gần nhất. Giao diện tự làm mới mỗi 5 giây.
 
 Control Center chỉ **điều khiển** các lần chạy do nó tạo (tiền tố `cc-`); lần chạy khác chỉ được xem.
 
 | Điều khiển | Làm gì |
 |---|---|
 | Tạo mới `cc-…` | Giống `make prepare`: danh mục sản phẩm, topic 3 partition, manifest |
-| **Bộ sinh JSON** | Dùng lại `generator/` (cùng kịch bản, cùng nhiễu). Tổng số sự kiện, tốc độ, thời lượng, Bắt đầu/Dừng, gửi nhanh +1/+100/+1.000. Mỗi lần gửi lấy **tiếp** các sự kiện kế tiếp (vị trí lưu ở `data/runs/<run>/control_center.json`) |
-| **Sự kiện đặc biệt** | Một đơn hợp lệ, bản trùng, sự kiện muộn hơn watermark, JSON hỏng, sản phẩm lạ; kèm bộ đếm tương ứng để xem nó thay đổi |
+| **Bộ sinh JSON** | Dùng lại `generator/` (cùng kịch bản, cùng nhiễu). Tổng số sự kiện (mặc định 500), tốc độ (mặc định 50/giây), thời lượng, Bắt đầu/Dừng, gửi nhanh +1/+100. Mỗi lần gửi lấy **tiếp** các sự kiện kế tiếp (vị trí lưu ở `data/runs/<run>/control_center.json`). Dòng **Sự kiện đặc biệt**: chọn một đơn hợp lệ, bản trùng, sự kiện muộn hơn watermark, JSON hỏng hoặc sản phẩm lạ rồi bấm Gửi; bên cạnh là bộ đếm tương ứng để xem nó thay đổi |
 | **JSON tùy chỉnh** | Dán hoặc tải tệp JSON lines; “Kiểm tra” dự đoán lý do lỗi theo đúng luật của `transform.py`; gửi nguyên văn vào topic |
-| **Nguồn DB** | Bảng nguồn `shop_src.orders` + `order_items` (tạo tự động trong cùng PostgreSQL). Thêm N đơn, thanh toán thành công/lỗi, hủy đơn. **Connector polling CDC** (không phải Debezium) quét `(updated_at, order_id)` mỗi giây, đổi dòng thành sự kiện `order`/`payment` và gửi vào Kafka; hiện vị trí và độ trễ. Sự kiện CDC dùng giờ thật nên hãy dùng một lần chạy riêng |
+| **Nguồn DB** | Bảng nguồn `shop_src.orders` + `order_items` (tạo tự động trong cùng PostgreSQL). “Thêm N đơn” và “Cập nhật ngẫu nhiên” (mỗi đơn đang chờ được thanh toán thành công, thanh toán lỗi hoặc hủy). **Connector polling CDC** (không phải Debezium) quét `(updated_at, order_id)` mỗi giây, đổi dòng thành sự kiện `order`/`payment` và gửi vào Kafka; hiện vị trí và độ trễ. Sự kiện CDC dùng giờ thật nên hãy dùng một lần chạy riêng |
 | **Streaming** | Chạy/dừng `sales_streaming.py` của lần chạy (như `make stream` / `make stop-stream`) |
 | **Batch** | Chạy `spark-apps/batch/kafka_batch_ingest.py` (như `make kafka-batch`): đọc topic trong khoảng offset cố định (toàn bộ hoặc tự chọn theo partition), cùng transform và cùng đường ghi HDFS/PostgreSQL với streaming. Chạy lại không nhân đôi doanh thu (`ON CONFLICT`, `sales_minute` chỉ cộng dòng mới). Batch không dùng watermark nên sự kiện muộn vẫn được tính |
 
-Các khối quan sát: Kafka (offset cuối từng partition vẽ như log, vị trí của Spark đọc từ checkpoint `offsets/` trên HDFS
-qua WebHDFS, lag, tốc độ, xem N bản ghi cuối), Spark (worker/lõi, ứng dụng, job/stage qua REST 4040+, dòng thời gian
+Các khối quan sát: Kafka (20 offset cuối từng partition vẽ như log, vị trí của Spark đọc từ checkpoint `offsets/` trên HDFS
+qua WebHDFS, lag, tốc độ, nút xem 5 bản ghi cuối mỗi partition), Spark (worker/lõi, ứng dụng, job/stage qua REST 4040+, dòng thời gian
 micro-batch từ `pipeline_batches`), HDFS (tệp/dung lượng của Parquet sạch, vùng cách ly, phân vùng), PostgreSQL (số dòng
 từng bảng, `invalid_counts` theo lý do, chỉ số dùng chính `dashboard/queries.py`) và nhật ký thao tác.
 

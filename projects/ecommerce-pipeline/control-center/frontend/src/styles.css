@@ -69,10 +69,11 @@ details summary { cursor: pointer; font-size: 12px; color: var(--muted); margin-
 .tabs button.on { border-bottom-color: var(--blue); color: var(--blue); font-weight: 600; }
 
 table { border-collapse: collapse; width: 100%; }
-.special td { padding: 4px 4px; border-bottom: 1px solid #eef0f5; vertical-align: middle; }
-.special button { width: 120px; }
+.special-row { background: #f6f8fc; border-radius: 6px; padding: 4px 6px; }
+.special-row .counter { margin-left: auto; }
+.special-row select { max-width: 190px; }
 .counter { text-align: right; white-space: nowrap; }
-.counter small { display: block; font-size: 10px; }
+.counter small { font-size: 11px; }
 .counter b { font-size: 16px; }
 .kvtable td { padding: 3px 4px; border-bottom: 1px solid #eef0f5; }
 .kvtable.small td { font-size: 12px; }
