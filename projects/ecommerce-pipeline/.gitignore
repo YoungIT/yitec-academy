@@ -1,0 +1,11 @@
+# Dữ liệu sinh ra khi chạy (giữ lại thư mục rỗng qua .keep)
+data/runs/*
+data/outputs/*
+data/logs/*
+!data/runs/.keep
+!data/outputs/.keep
+!data/logs/.keep
+data/bench/
+.env
+__pycache__/
+.pytest_cache/

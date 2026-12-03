@@ -1,0 +1,178 @@
+name: ecommerce-pipeline
+
+# Bộ sinh dữ liệu -> Kafka -> Spark Structured Streaming -> HDFS (Parquet) + PostgreSQL -> Dashboard
+#                                                       └-> Spark batch (SQL, FP-Growth, đối chiếu)
+
+x-spark: &spark
+  image: ecom-spark:3.5.6
+  build: ./docker/spark
+  environment:
+    KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    PG_DSN: "host=postgres port=5432 dbname=ecommerce user=ecom password=${POSTGRES_PASSWORD:-ecom}"
+    WATERMARK_DELAY: ${WATERMARK_DELAY:-10 minutes}
+    TRIGGER_INTERVAL: ${TRIGGER_INTERVAL:-5 seconds}
+  volumes:
+    - ./spark-apps:/opt/spark-apps
+    - ./config/spark:/opt/spark-conf:ro
+    - ./data:/opt/data
+    - ./postgres:/opt/postgres:ro
+    - ./dashboard:/opt/dashboard:ro
+    - ./generator:/opt/generator:ro
+    - ./tests:/opt/tests
+  networks: [pipeline]
+
+services:
+  # ------------------------------------------------------------------ Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+    networks: [pipeline]
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    hostname: kafka
+    depends_on: [zookeeper]
+    ports:
+      - "${KAFKA_HOST_PORT:-26093}:${KAFKA_HOST_PORT:-26093}"   # truy cập từ máy host: localhost:26093
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:${KAFKA_HOST_PORT:-26093}
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:${KAFKA_HOST_PORT:-26093}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_RETENTION_HOURS: 168
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks: [pipeline]
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    depends_on: [kafka]
+    ports:
+      - "${KAFKA_UI_PORT:-26088}:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    networks: [pipeline]
+
+  # ------------------------------------------------------------------ HDFS
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    hostname: namenode
+    ports:
+      - "${HDFS_UI_PORT:-26870}:9870"
+    environment:
+      CLUSTER_NAME: ecommerce
+    env_file: ./config/hadoop.env
+    volumes:
+      - hadoop-namenode:/hadoop/dfs/name
+    networks: [pipeline]
+
+  datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    hostname: datanode
+    depends_on: [namenode]
+    environment:
+      SERVICE_PRECONDITION: namenode:9870
+    env_file: ./config/hadoop.env
+    volumes:
+      - hadoop-datanode:/hadoop/dfs/data
+    networks: [pipeline]
+
+  # ------------------------------------------------------------------ Spark 3.5.6 (standalone)
+  spark-master:
+    <<: *spark
+    hostname: spark-master
+    command: spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080
+    ports:
+      - "${SPARK_MASTER_UI_PORT:-26080}:8080"    # Spark Master UI
+      - "${SPARK_APP_UI_PORT:-26040}:4040"    # UI của ứng dụng chạy đầu tiên (thường là streaming)
+      - "${SPARK_APP2_UI_PORT:-26041}:4041"    # UI của ứng dụng thứ hai (batch)
+
+  spark-worker-1:
+    <<: *spark
+    hostname: spark-worker-1
+    depends_on: [spark-master]
+    command: spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --cores ${SPARK_WORKER_CORES:-3} --memory ${SPARK_WORKER_MEMORY:-3g} --webui-port 8081
+    ports:
+      - "${SPARK_WORKER1_UI_PORT:-26181}:8081"
+
+  spark-worker-2:
+    <<: *spark
+    hostname: spark-worker-2
+    depends_on: [spark-master]
+    command: spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077 --cores ${SPARK_WORKER_CORES:-3} --memory ${SPARK_WORKER_MEMORY:-3g} --webui-port 8081
+    ports:
+      - "${SPARK_WORKER2_UI_PORT:-26182}:8081"
+
+  # ------------------------------------------------------------------ Tầng phục vụ + dashboard
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ecommerce
+      POSTGRES_USER: ecom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecom}
+    ports:
+      - "${POSTGRES_PORT:-26432}:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    networks: [pipeline]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecom -d ecommerce"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  dashboard:
+    build: ./dashboard
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${DASHBOARD_PORT:-26501}:8501"
+    environment:
+      PG_DSN: "host=postgres port=5432 dbname=ecommerce user=ecom password=${POSTGRES_PASSWORD:-ecom}"
+      REFRESH_SECONDS: ${REFRESH_SECONDS:-10}
+      DATA_DIR: /data
+    volumes:
+      - ./dashboard:/app
+      - ./data:/data:ro
+    networks: [pipeline]
+
+  # ------------------------------------------------------------------ Bộ sinh dữ liệu (chạy theo lệnh)
+  generator:
+    build: ./generator
+    profiles: [tools]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      DATA_DIR: /data
+      WATERMARK_MINUTES: ${WATERMARK_MINUTES:-10}
+    volumes:
+      - ./generator:/app
+      - ./data:/data
+    networks: [pipeline]
+
+volumes:
+  zookeeper-data:
+  kafka-data:
+  hadoop-namenode:
+  hadoop-datanode:
+  pg-data:
+
+networks:
+  pipeline:
