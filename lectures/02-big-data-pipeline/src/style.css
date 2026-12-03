@@ -99,9 +99,11 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
 .cover-layout { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2rem }
 .cover-layout h1 { font-size: 5.2rem; line-height: 1.05; max-width: 16ch; margin: 0 }
 .cover-layout .lead { color: inherit; margin: 0 }
-.section-hero { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 2rem; align-items: center }
+.section-hero { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 2rem; align-items: center }
 .section-hero .lead { margin-top: 1.2rem }
 .section-hero .section-illustration { display: block; width: 100%; max-height: 22rem; aspect-ratio: 1; object-fit: contain }
+/* Transparent raster heroes: keep each scene's own aspect ratio instead of a square box. */
+.section-hero .section-illustration.hero-art { width: auto; height: auto; max-width: 100%; aspect-ratio: auto; justify-self: center }
 .stage-cover :focus-visible, .stage-cover .counter:focus-within { outline-color: #FFFFFF }
 
 /* Notes (hidden unless toggled; rendered into this slot above the chrome) */
@@ -275,6 +277,7 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
   .cover-layout h1 { font-size: clamp(3.5rem, 14vw, 5.2rem) }
   .section-hero { grid-template-columns: 1fr }
   .section-hero .section-illustration { max-width: 16rem; max-height: 18rem }
+  .section-hero .section-illustration.hero-art { max-width: min(100%, 22rem) }
   h1 { font-size: clamp(2rem, 9vw, 3rem); margin-bottom: 1rem }
   .lead { font-size: 1.2rem }
   .chrome { flex-wrap: wrap; gap: .6rem 1rem; font-size: .85rem; padding: 1.4rem 0 1.4rem }
