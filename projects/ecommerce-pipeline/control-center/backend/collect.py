@@ -237,7 +237,7 @@ def pg_runs():
 
 # ---------------------------------------------------------------- tốc độ (đo từ chênh lệch giữa các mẫu)
 class Rates:
-    def __init__(self, window=10.0):
+    def __init__(self, window=20.0):  # micro-batch 5–10 s nên cửa sổ phải bao vài batch
         self.window = window
         self.h = collections.defaultdict(collections.deque)
 

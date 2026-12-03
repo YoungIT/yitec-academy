@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { bytes, num, rate, vndShort } from "./lib.js";
 
 // Bản đồ pipeline: các nút là dịch vụ thật, hạt chạy trên cạnh có mật độ theo tốc độ ĐO ĐƯỢC
-// (chênh lệch offset Kafka, checkpoint Spark, pipeline_batches, invalid_counts trong ~10 giây gần nhất).
+// (chênh lệch offset Kafka, checkpoint Spark, pipeline_batches, invalid_counts trong ~20 giây gần nhất).
 
 const NODES = {
   gen: { x: 20, y: 24, w: 200, h: 140, title: "Bộ sinh JSON" },
@@ -29,6 +29,7 @@ function useParticles(rates) {
   const paths = useRef({});
   const parts = useRef([]);
   const acc = useRef({});
+  const clock = useRef(0);   // thời điểm của khung rAF gần nhất (dùng chung cho sinh hạt và vẽ)
   const ratesRef = useRef(rates);
   ratesRef.current = rates;
   const [, setTick] = useState(0);
@@ -37,6 +38,7 @@ function useParticles(rates) {
     const step = (now) => {
       const dt = Math.min(100, now - last);
       last = now;
+      clock.current = now;
       for (const e of EDGES) {
         acc.current[e.id] = (acc.current[e.id] || 0) + (spawnPerSec(ratesRef.current[e.id] || 0) * dt) / 1000;
         while (acc.current[e.id] >= 1) {
@@ -51,7 +53,7 @@ function useParticles(rates) {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, []);
-  const now = performance.now();
+  const now = clock.current;
   const dots = parts.current.map((p, i) => {
     const el = paths.current[p.edge];
     if (!el) return null;
@@ -97,7 +99,7 @@ export default function PipelineMap({ s }) {
 
   return (
     <section className="card map">
-      <h2>Bản đồ pipeline <small>hạt = bản ghi; mật độ theo tốc độ đo thật trong ~10 giây gần nhất</small></h2>
+      <h2>Bản đồ pipeline <small>hạt = bản ghi; mật độ theo tốc độ đo thật trong ~20 giây gần nhất</small></h2>
       <svg viewBox="0 0 1110 400" className="map-svg">
         {EDGES.map((e) => (
           <path key={e.id} ref={(el) => (paths.current[e.id] = el)} d={e.d} fill="none"
@@ -116,7 +118,7 @@ export default function PipelineMap({ s }) {
         <Node id="gen" ok={g.prepared} active={g.job?.running}>
           <Row k="Đã gửi (từ đây)" v={num(g.sent_total)} />
           <Row k="Tốc độ" v={rate(g.rate)} />
-          <Row k="Tiến độ" v={g.job?.running ? `đang gửi ${num(g.job.sent)}${g.job.target ? "/" + num(g.job.target) : ""}` : "nghỉ"} />
+          <Row k="Tiến độ" v={g.job?.running ? `▶ ${num(g.job.sent)}${g.job.target ? "/" + num(g.job.target) : ""}` : "nghỉ"} />
           <Row k="Giờ mô phỏng" v={g.max_event_time ? g.max_event_time.slice(11, 19) : "—"} />
         </Node>
 

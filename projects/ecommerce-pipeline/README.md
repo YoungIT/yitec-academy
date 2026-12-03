@@ -86,7 +86,7 @@ giảm giá 20%) → 90 phút bình thường. Kịch bản nằm ở `generator
 `make control` build và chạy dịch vụ `control-center` (FastAPI + React, chỉ mở ở `127.0.0.1:26500`). Trang chính là
 **bản đồ pipeline**: Bộ sinh / Nguồn DB → Kafka → Spark → HDFS + PostgreSQL. Mỗi nút đọc số liệu **thật** của dịch vụ
 (nút nào không truy cập được thì hiện “không truy cập được”, phần còn lại vẫn chạy). Hạt chạy trên các cạnh có mật độ theo
-tốc độ đo được trong ~10 giây gần nhất. Giao diện tự làm mới mỗi 1,5 giây.
+tốc độ đo được trong ~20 giây gần nhất. Giao diện tự làm mới mỗi 1,5 giây.
 
 Control Center chỉ **điều khiển** các lần chạy do nó tạo (tiền tố `cc-`); lần chạy khác chỉ được xem.
 
