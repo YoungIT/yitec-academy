@@ -209,6 +209,7 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
 .columns.scale { margin-bottom: 1rem }
 .columns.scale p { margin: 0; padding-left: .8rem; border-left: 3px solid var(--line) }
 .columns h2 .tag { margin-left: .4rem; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--quiet) }
+.tool-tags + .takeaway { margin-top: 1.4rem }
 .tool-tags .hot { background: var(--highlight); border-color: var(--highlight); font-weight: 600 }
 .status-classes { margin: 0 0 1rem }
 .metric { max-width: none; margin: 0; padding: .6rem 1rem; border-left: 4px solid var(--highlight); background: #FDF6DA; font-size: 1.3rem; font-weight: 700 }
