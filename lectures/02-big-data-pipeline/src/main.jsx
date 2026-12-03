@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/ibm-plex-sans/400.css'
@@ -155,8 +155,54 @@ function KafkaFitsBanking() {
 function FraudServiceDown() {
  return <FlipCard question="If the fraud service is down for 5 minutes, are transactions lost?"><p className="lead">No. The swipes wait in Kafka, and the detector catches up from its committed offset.</p><div className="columns"><section className="comparison"><h2>While it is down</h2><p>Terminals keep producing to <code>card-transactions</code>; they never wait for consumers.</p><p>The ledger and other groups keep reading as usual.</p><p>The <code>fraud-detector</code> group’s <strong>lag</strong> grows.</p></section><section className="comparison"><h2>When it comes back</h2><p>It resumes from the offset it last committed and checks the backlog in order.</p><p>Nothing is lost while retention (7 days by default) covers the outage.</p><p>But the alerts arrive <strong>late</strong>.</p></section></div><p className="takeaway">Run several detector instances in one group, so one failure moves its partitions instead of stopping detection.</p></FlipCard>
 }
-function BankingRunSheet() {
- return <><p className="lead">Five PowerShell windows in <code>demo/kafka-banking</code>; <code>python</code> means <code>.venv\Scripts\python</code>.</p><Table head={['','Run','Watch for']} rows={[['Setup',<><code>docker compose up -d</code>, then <code>python create_topics.py</code></>,'One Kafka 4.x broker, KRaft, no ZooKeeper; UI on localhost:8080'],['T1–T3',<><code>python fraud_detector.py</code> · <code>ledger.py</code> · <code>notifier.py</code></>,<><code>assigned partitions [0, 1, 2]</code>; a spend table every 10 s</>],['T4',<><code>python producer.py</code></>,<><code>p1 off 3 card-0007</code>: a card always lands on the same partition</>],['T5: fraud',<><code>python producer.py --scenario burst</code> | <code>travel</code> | <code>big</code></>,'FRAUD in red in T1, the customer SMS in T3'],['Scale',<>A second <code>python fraud_detector.py</code>, later Ctrl+C</>,<>Partitions split, e.g. <code>[2]</code> and <code>[0, 1]</code>, then move back</>],['Replay',<>Ctrl+C the ledger, then <code>python ledger.py --from-beginning</code></>,'Balances rebuilt from the retained events']]}/><p className="takeaway">Stop scripts with Ctrl+C, so they leave their group at once. Tear down: <code>docker compose down</code>.</p><Note>The full run sheet and troubleshooting are in demo/kafka-banking/README.md. Optional step: stop every detector, run the big scenario, restart the detector, and the alert arrives late but is not lost.</Note></>
+const demoApi='/api/kafka-demo'
+const demoActions=[['start','Start demo'],['scenario/burst','Fraud: burst'],['scenario/travel','Fraud: travel'],['scenario/big','Fraud: big amount'],['detector/add','Add detector'],['detector/stop','Stop detector'],['ledger/replay','Replay ledger'],['stop','Stop demo']]
+const demoPanels=[['producer','Card terminals · producer.py'],['detector','Fraud detectors'],['notifier','Notifier · fraud-alerts'],['ledger','Ledger · group ledger']]
+function demoLineClass(source,text) {
+ if(source==='system')return 'sys'
+ if(text.startsWith('FRAUD'))return 'fraud'
+ if(text.startsWith('SMS/push'))return 'sms'
+ if(text.startsWith('***'))return 'assign'
+ if(text.startsWith('[')||text.startsWith('---'))return 'sys'
+ return /\bok$/.test(text)?'quiet':''
+}
+function DemoPanel({name,label,lines,children}) {
+ const ref=useRef(null)
+ useEffect(()=>{const el=ref.current;if(el)el.scrollTop=el.scrollHeight},[lines])
+ return <section className={`demo-panel ${name}`}><h2>{label}{children}</h2><pre ref={ref}>{lines.map(([key,source,text])=><div key={key} className={demoLineClass(source,text)}>{source.startsWith('detector-')&&<span className="tag">d{source.slice(9)}</span>}{text}</div>)}</pre></section>
+}
+function LiveDemo() {
+ const [api,setApi]=useState(null), [status,setStatus]=useState({state:'stopped',busy:false,detectors:[]}), [panels,setPanels]=useState({producer:[],detector:[],notifier:[],ledger:[]}), [parts,setParts]=useState({}), [message,setMessage]=useState('')
+ useEffect(()=>{
+  let source, key=0, closed=false
+  fetch(`${demoApi}/status`).then(r=>r.json()).then(()=>{
+   if(closed)return
+   setApi(true)
+   source=new EventSource(`${demoApi}/events`)
+   source.onmessage=e=>{
+    const data=JSON.parse(e.data)
+    if(data.status)return setStatus(data.status)
+    if(data.reset){setPanels({producer:[],detector:[],notifier:[],ledger:[]});setParts({});return}
+    const {source:from,text}=data, panel=from.startsWith('detector')?'detector':from==='system'?'producer':from
+    if(from==='system')setMessage(text)
+    const assigned=text.match(/^\*\*\* (assigned|revoked) partitions (\[.*\])/)
+    if(from.startsWith('detector')&&(assigned||text.startsWith('fraud-detector running')))setParts(p=>({...p,[from]:assigned?.[1]==='assigned'?assigned[2]:assigned?'[]':undefined}))
+    if(!panels[panel])return
+    key++
+    setPanels(p=>({...p,[panel]:[...p[panel].slice(-199),[key,from,text]]}))
+   }
+  }).catch(()=>!closed&&setApi(false))
+  return()=>{closed=true;source?.close()}
+ },[])
+ function act(e,path) { if(e.detail)e.currentTarget.blur();setStatus(s=>({...s,busy:true}));fetch(`${demoApi}/${path}`,{method:'POST'}).then(r=>r.ok||fetch(`${demoApi}/status`).then(r=>r.json()).then(setStatus)) }
+ if(api===false)return <><p className="lead">The live demo runs only from <code>pnpm dev</code> on the presenter’s machine, with Docker Desktop and Python installed.</p><p>To run it by hand, follow the run sheet in <code>lectures/02-big-data-pipeline/demo/kafka-banking/README.md</code>.</p></>
+ const {state,busy,detectors}=status, running=state==='running'&&!busy
+ const enabled={start:state==='stopped'&&!busy,stop:state!=='stopped'&&!busy,'detector/stop':running&&detectors.length>0}
+ return <div className="live-demo">
+  <div className="demo-bar"><div className="controls">{demoActions.map(([path,label])=><button key={path} disabled={!api||!(enabled[path]??running)} onClick={e=>act(e,path)}>{label}</button>)}</div><p className="demo-status"><strong className={state}>{busy&&state==='running'?'working':state}</strong> {message}</p></div>
+  <div className="demo-panels">{demoPanels.map(([name,label])=><DemoPanel key={name} name={name} label={label} lines={panels[name]}>{name==='detector'&&<span className="parts">{detectors.length?detectors.map(d=><code key={d}>d{d.slice(9)} {parts[d]??'…'}</code>):state==='running'&&<code className="down">no detector running</code>}</span>}</DemoPanel>)}</div>
+  <Note>Start demo: Docker check, venv on first run, Kafka up, topics, then one detector, the ledger, the notifier and normal traffic (about 1 swipe per second). Point at the producer’s <code>p1 off 3 card-0007</code>: a card always lands on the same partition. The detector shows <code>d1 [0, 1, 2]</code>: one detector owns all 3 partitions. Fraud buttons: burst = 8 swipes on card-0007 (velocity), travel = card-0011 in VN then BR (impossible travel, works because both events are on one partition, in order), big = 9,850 USD on card-0003. Each one shows a FRAUD line and an SMS in the notifier. Add detector: the partitions split, e.g. d1 [0, 1] and d2 [2]; rule of thumb, at most 3 busy detectors for 3 partitions. Stop detector: it leaves the group cleanly and the other takes [0, 1, 2] back within seconds. Service down: stop every detector, click Fraud: big amount, wait, then Add detector; it resumes from its committed offset and raises the alert late. Replay ledger: restarts it with --from-beginning; the table after 10 s counts every retained event. Stop demo stops everything and runs docker compose down. Kafka UI (Consumers page): localhost:8080.</Note>
+ </div>
 }
 function RealBank() {
  return <><Table className="pair" head={['','In the demo','In a real bank']} rows={[['Data contracts','JSON, no schema','Avro or Protobuf with a schema registry and compatibility checks'],['Delivery','At least once; an alert may repeat','Idempotent producers, transactions for exactly-once processing, deduplicated alerts'],['Security','Plaintext, no authentication','TLS, authentication, ACLs; card data tokenised or encrypted to limit PCI DSS scope'],['Detection','Three hard-coded rules, state in memory','ML risk scores alongside rules; state kept in a fault-tolerant state store'],['Availability','1 broker','3 or more brokers, replication factor 3, replication across data centres']]}/><p className="takeaway">The core idea stays the same: one stream of swipes, many independent consumers.</p><Note>These are general industry practices, not from the seminar notes. Exact requirements depend on the organisation, its regulators, and its PCI DSS assessment.</Note></>
@@ -323,7 +369,7 @@ const slides = [
  { title: 'Kafka in banking: card fraud detection', section: 'Kafka & Storage', tone: 'practice', component: BankingFraud, refs: [] },
  { title: 'Why Kafka fits card payments', section: 'Kafka & Storage', tone: 'technique', component: KafkaFitsBanking, refs: ['kafkaIntro'] },
  { title: 'The fraud service is down', section: 'Kafka & Storage', tone: 'practice', component: FraudServiceDown, refs: ['kafkaIntro', 'kafkaRetention'] },
- { title: 'Live demo: run sheet', section: 'Kafka & Storage', tone: 'practice', component: BankingRunSheet, refs: [] },
+ { title: 'Live demo', section: 'Kafka & Storage', tone: 'practice', component: LiveDemo, refs: [] },
  { title: 'What a real bank adds', section: 'Kafka & Storage', tone: 'technique', component: RealBank, refs: [] },
  { title: 'Database, warehouse, lake, lakehouse', section: 'Kafka & Storage', tone: 'technique', component: StorageCompare, refs: ['lakeVsWarehouse', 'lakehouse', 'convergence'] },
  { title: 'A lake is not a big database', section: 'Kafka & Storage', tone: 'technique', component: LakeVsDatabase, refs: ['lakeVsWarehouse', 'schemaOnRead'] },

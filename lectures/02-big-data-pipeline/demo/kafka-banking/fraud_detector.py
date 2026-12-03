@@ -7,6 +7,7 @@ import json, os
 from collections import defaultdict, deque
 from datetime import datetime
 from confluent_kafka import Consumer, Producer
+from stdin_stop import stop_on_stdin
 
 os.system("")  # turn on ANSI colours in the Windows console
 RED, GREY, RESET = "\033[1;31m", "\033[90m", "\033[0m"
@@ -51,10 +52,12 @@ consumer = Consumer({
     "bootstrap.servers": "localhost:9092",
     "group.id": "fraud-detector",
     "auto.offset.reset": "earliest",  # a brand-new group starts at the oldest retained event
+    "session.timeout.ms": 6000,       # a killed detector's partitions move on after 6 s, not 45 s
 })
 consumer.subscribe(["card-transactions"], on_assign=on_assign, on_revoke=on_revoke)
 alerts = Producer({"bootstrap.servers": "localhost:9092"})
 print("fraud-detector running, Ctrl+C to stop")
+stop_on_stdin()
 
 try:
     while True:

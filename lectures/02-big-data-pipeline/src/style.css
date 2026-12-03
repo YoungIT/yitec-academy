@@ -264,6 +264,33 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
 .verbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin: 0 0 1rem }
 .verbs p { margin: 0; padding-top: .5rem; border-top: 2px solid var(--line); font-size: .92rem }
 
+/* Live Kafka demo: buttons, status, four output panels filling the slide body */
+.live-demo { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .6rem }
+.demo-bar { display: flex; flex-direction: column; gap: .35rem }
+.demo-bar .controls { margin: 0; gap: .4rem }
+.demo-bar button { padding: .3rem .65rem; font-size: .75rem }
+.demo-status { max-width: none; margin: 0; font-size: .78rem; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.demo-status strong { margin-right: .4rem; padding: .05rem .45rem; border: 1.5px solid var(--line); color: var(--ink); text-transform: uppercase; letter-spacing: .06em; font-size: .68rem }
+.demo-status strong.running { border-color: var(--host); background: var(--host); color: var(--paper) }
+.demo-status strong.starting, .demo-status strong.stopping { border-color: var(--highlight); background: var(--highlight) }
+.demo-panels { min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: .6rem 1rem }
+.demo-panel { min-height: 0; display: flex; flex-direction: column }
+.demo-panel.producer, .demo-panel.detector { grid-row: span 2 }
+.demo-panel h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .6rem; font-size: .8rem; margin: 0 0 .3rem; padding-top: .3rem; border-top: 2px solid var(--ink) }
+.demo-panel.detector h2 { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; border-color: var(--model) }
+.demo-panel.notifier h2 { border-color: var(--highlight) }
+.demo-panel.ledger h2 { border-color: var(--host) }
+.demo-panel .parts { display: flex; gap: .3rem }
+.demo-panel .parts code { padding: .05rem .4rem; background: var(--model); color: var(--paper); font-size: .72rem }
+.demo-panel .parts code.down { background: var(--highlight); color: var(--ink) }
+.demo-panel pre { flex: 1; min-height: 0; max-height: none; padding: .35rem .5rem; font-size: .6rem; line-height: 1.4 }
+.demo-panel pre div.sys { color: var(--quiet); font-style: italic }
+.demo-panel pre div.quiet { color: var(--quiet) }
+.demo-panel pre div.assign { color: var(--model); font-weight: 700 }
+.demo-panel pre div.fraud { background: var(--highlight); font-weight: 700 }
+.demo-panel pre div.sms { color: var(--model); font-weight: 700 }
+.demo-panel pre .tag { margin-right: .5em; color: var(--model); font-weight: 700 }
+
 @keyframes event-enter { from { opacity: .3 } to { opacity: 1 } }
 
 /* ---------- Mobile / portrait: a normal scrolling page ---------- */
@@ -283,7 +310,9 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
   .lead { font-size: 1.2rem }
   .chrome { flex-wrap: wrap; gap: .6rem 1rem; font-size: .85rem; padding: 1.4rem 0 1.4rem }
   .note { font-size: .85rem }
-  .columns, .toolboxes, .toolboxes.three, .toolboxes.four, .kafka-map, .demo-step, .code-explain, .verbs { grid-template-columns: 1fr; gap: 1.5rem }
+  .columns, .toolboxes, .toolboxes.three, .toolboxes.four, .kafka-map, .demo-step, .code-explain, .verbs, .demo-panels { grid-template-columns: 1fr; gap: 1.5rem }
+  .demo-panels { grid-template-rows: none }
+  .demo-panel pre { height: 14rem; flex: none }
   .pipeline, .medallion { flex-direction: column; align-items: stretch; gap: .6rem }
   .connector { text-align: center; transform: rotate(90deg) }
   .flashcard, .flashcard-inner { height: auto }

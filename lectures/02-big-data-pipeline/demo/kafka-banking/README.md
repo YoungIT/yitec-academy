@@ -4,6 +4,15 @@ A live demo for lecture 02. Card terminals produce transactions to Kafka; three 
 services read them: a fraud detector, a ledger, and (via `fraud-alerts`) a customer notifier.
 All data is synthetic: cards are tokens such as `card-0007`.
 
+## Run it from the slides
+
+With Docker Desktop running, run `pnpm dev` in `lectures/02-big-data-pipeline`, go to slide 20 ("Live demo")
+and click **Start demo**. The first start creates `.venv` and installs the requirements (about a minute).
+The buttons run the steps of the run sheet below and show each script's output on the slide; the speaker
+note (press N) says what to point out. **Stop demo** stops the scripts and runs `docker compose down`.
+This works only under `pnpm dev` (`vite-demo-plugin.js` runs the scripts); the published deck shows a
+pointer to this README instead. The terminal run sheet below is the fallback.
+
 ```
 producer.py ──► card-transactions (3 partitions, key = card_id) ──► fraud_detector.py  (group fraud-detector) ──► fraud-alerts ──► notifier.py
                                                                 └─► ledger.py          (group ledger)
@@ -76,7 +85,7 @@ Ctrl+C in every terminal, then `docker compose down`. The broker keeps no volume
 - **`Connect to ipv4#127.0.0.1:9092 failed` or nothing happens:** Docker Desktop is not running or Kafka is
   still starting. Check `docker compose ps` and `docker logs kafka` for `Kafka Server started`. Port 9092
   must be free (another local Kafka?).
-- **A consumer prints no `assigned partitions` line for up to ~45 s:** a previous copy of it in the same group
+- **A consumer prints no `assigned partitions` line for up to ~6 s:** a previous copy of it in the same group
   was killed (window closed) instead of stopped with Ctrl+C. The group waits for the dead member's session
   to time out. Wait, or always stop scripts with Ctrl+C.
 - **Colours show as `[1;31m`:** use Windows Terminal or a recent PowerShell window; the text is still readable.

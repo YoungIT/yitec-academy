@@ -8,6 +8,7 @@
 import argparse, json, random, time, uuid
 from datetime import datetime, timezone
 from confluent_kafka import Producer
+from stdin_stop import stop_on_stdin
 
 CARDS = [f"card-{n:04d}" for n in range(1, 21)]
 HOME = {card: ["VN", "SG", "JP", "DE", "US"][i % 5] for i, card in enumerate(CARDS)}
@@ -52,6 +53,7 @@ def normal_traffic():
 parser = argparse.ArgumentParser()
 parser.add_argument("--scenario", choices=["burst", "travel", "big"])
 scenario = parser.parse_args().scenario
+stop_on_stdin()
 
 try:
     if scenario == "burst":

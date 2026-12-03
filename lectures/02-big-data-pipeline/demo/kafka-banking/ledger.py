@@ -7,6 +7,7 @@ Keeps spend per card in memory and prints a table every 10 seconds.
 import argparse, json, time
 from collections import defaultdict
 from confluent_kafka import Consumer, OFFSET_BEGINNING
+from stdin_stop import stop_on_stdin
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--from-beginning", action="store_true")
@@ -36,9 +37,11 @@ consumer = Consumer({
     "bootstrap.servers": "localhost:9092",
     "group.id": "ledger",
     "auto.offset.reset": "earliest",
+    "session.timeout.ms": 6000,
 })
 consumer.subscribe(["card-transactions"], on_assign=on_assign)
 print("ledger running" + (" (replaying from the beginning)" if from_beginning else "") + ", Ctrl+C to stop")
+stop_on_stdin()
 
 next_print = time.time() + 10
 try:
