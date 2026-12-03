@@ -13,5 +13,14 @@ if (!match) {
   process.exit(1)
 }
 
-const result = spawnSync('pnpm', ['--dir', resolve(root, 'lectures', match), 'dev'], { cwd: root, stdio: 'inherit' })
+// On Windows pnpm is a .cmd shim, which needs a shell; cwd avoids passing the (possibly spaced) path as an argument.
+const result = spawnSync('pnpm', ['dev'], {
+  cwd: resolve(root, 'lectures', match),
+  stdio: 'inherit',
+  shell: process.platform === 'win32',
+})
+if (result.error) {
+  console.error(result.error)
+  process.exit(1)
+}
 process.exit(result.status ?? 0)
