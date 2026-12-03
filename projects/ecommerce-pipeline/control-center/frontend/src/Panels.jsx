@@ -13,7 +13,9 @@ function block(b, render) {
 // ---------------------------------------------------------------- Kafka: 3 partition vẽ như log
 const CELLS = 48;
 
-function PartitionLog({ p }) {
+function PartitionLog({ p, batch }) {
+  const cls = (o) => (p.consumer !== null && p.consumer !== undefined && o < p.consumer ? "cell done"
+    : batch && o >= batch.from && o < batch.to ? "cell batch" : "cell pending");
   const first = Math.max(p.start, p.end - CELLS);
   const cells = [];
   for (let o = first; o < p.end; o++) cells.push(o);
@@ -22,14 +24,15 @@ function PartitionLog({ p }) {
     <div className="plog">
       <div className="plog-head"><b>Partition {p.partition}</b>
         <span>offset {num(p.start)} → {num(p.end)}</span>
-        <span>Spark: {p.consumer ?? "chưa đọc"}</span>
+        <span>Streaming: {p.consumer ?? "chưa đọc"}</span>
+        {batch && <span>Batch gần nhất: {batch.from}→{batch.to}</span>}
         <span className={p.lag ? "bad-text" : ""}>lag {p.lag ?? "—"}</span>
         <span>{rate(p.in_rate)}</span></div>
       <svg viewBox={`0 0 ${CELLS * (w + gap) + 60} 26`} className="plog-svg">
         {first > p.start && <text x={0} y={16} className="tiny">…{num(first - p.start)}</text>}
         {cells.map((o, i) => (
           <rect key={o} x={60 + i * (w + gap)} y={4} width={w} height={14} rx={1.5}
-                className={p.consumer !== null && p.consumer !== undefined && o < p.consumer ? "cell done" : "cell pending"}>
+                className={cls(o)}>
             <title>offset {o}</title></rect>))}
         {p.consumer !== null && p.consumer !== undefined && p.consumer >= first && (
           <path d={`M${60 + (p.consumer - first) * (w + gap) - gap / 2},1 v22`} className="cursor" />)}
@@ -65,11 +68,12 @@ export function KafkaPanel({ s, runId }) {
     <section className="card wide">
       <h2>Kafka <small>{s?.kafka?.topic}</small></h2>
       {block(s?.kafka, (k) => !k.exists ? <div className="unavail">Topic chưa tồn tại (chưa prepare).</div> : <>
-        <p className="hint">Mỗi ô là một bản ghi ({CELLS} offset cuối). Ô đặc = Spark streaming đã đọc và commit
-          (vị trí lấy từ checkpoint <code>offsets/</code> trên HDFS, vì nguồn Kafka của Spark không commit vào consumer group).
+        <p className="hint">Mỗi ô là một bản ghi ({CELLS} offset cuối). Ô xanh = Spark streaming đã đọc và commit
+          (vị trí lấy từ checkpoint <code>offsets/</code> trên HDFS, vì nguồn Kafka của Spark không commit vào consumer group);
+          ô cam = nằm trong khoảng offset của job batch gần nhất; ô viền đỏ = chưa xử lý. “lag” tính theo streaming.
           Vào: <b>{rate(k.in_rate)}</b> · Spark đọc: <b>{rate(k.consumed_rate)}</b>
           {s?.checkpoint?.ok && s.checkpoint.clean && <> · checkpoint batch #{s.checkpoint.clean.batch_id}</>}</p>
-        {k.partitions.map((p) => <PartitionLog key={p.partition} p={p} />)}
+        {k.partitions.map((p) => <PartitionLog key={p.partition} p={p} batch={s?.batch?.result?.kafka_ranges?.[p.partition]} />)}
       </>)}
       <Inspector runId={runId} />
     </section>
@@ -81,7 +85,7 @@ function BatchTimeline({ batches }) {
   if (!batches?.length) return <div className="unavail">Chưa có micro-batch nào được ghi vào pipeline_batches.</div>;
   const max = Math.max(1, ...batches.map((b) => b.n_rows));
   const W = 560, H = 90, bw = W / Math.max(batches.length, 20);
-  const last = batches[batches.length - 1];
+  const last = [...batches].reverse().find((b) => b.n_rows > 0) || batches[batches.length - 1];
   return (
     <div>
       <svg viewBox={`0 0 ${W} ${H + 14}`} className="timeline">
@@ -100,7 +104,7 @@ function BatchTimeline({ batches }) {
       </svg>
       <div className="legend"><span className="sw new" /> dòng chèn mới <span className="sw stream" /> trùng (streaming) <span className="sw batch" /> trùng (batch)</div>
       <table className="kvtable small"><tbody><tr>
-        <td>Batch cuối</td><td><b>{last.query_name} #{last.batch_id}</b></td>
+        <td>Batch cuối có dữ liệu</td><td><b>{last.query_name} #{last.batch_id}</b></td>
         <td>dòng</td><td><b>{num(last.n_rows)}</b></td>
         <td>ghi</td><td><b>{Number(last.duration_s).toFixed(2)} s</b></td>
         <td>độ trễ p50</td><td><b>{last.latency_p50_s !== null ? `${Number(last.latency_p50_s).toFixed(1)} s` : "—"}</b></td>

@@ -138,7 +138,7 @@ export default function PipelineMap({ s }) {
                 <div className="part-bar">
                   <div className="part-done" style={{ width: `${p.end ? ((p.consumer ?? 0) / p.end) * 100 : 0}%` }} />
                 </div>
-                <div className="part-foot"><span>Spark đọc tới {p.consumer ?? "—"}</span><span>lag {p.lag ?? "—"}</span></div>
+                <div className="part-foot"><span>Streaming tới {p.consumer ?? "—"}</span><span>lag {p.lag ?? "—"}</span></div>
               </div>))}
             <Row k="Vào" v={rate(k.in_rate)} />
           </> : <div className="unavail">chưa có topic</div>) : <Down b={k} />}
@@ -167,7 +167,7 @@ export default function PipelineMap({ s }) {
         <Node id="pg" ok={s ? pg.ok : undefined}>
           {pg.ok ? <>
             <Row k="Đơn hợp lệ" v={num(pg.kpis.orders)} />
-            <Row k="Doanh thu sau GG" v={vndShort(pg.kpis.net)} />
+            <Row k="Doanh thu net" v={vndShort(pg.kpis.net)} />
             <Row k="Dòng order_lines" v={num(pg.counts.order_lines)} />
             <Row k="Không hợp lệ" v={num(pg.status.invalid)} />
             <Row k="Muộn bị loại" v={num(pg.status.dropped_late)} />

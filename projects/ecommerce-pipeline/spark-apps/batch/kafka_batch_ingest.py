@@ -7,7 +7,9 @@ Dùng lại đúng transform (F3) và đường ghi của streaming:
        sales_minute CHỈ từ dòng thật sự được chèn mới => chạy lại không nhân đôi doanh thu.
     pipeline_batches ghi với query_name = 'batch' và batch_id tăng dần.
   * bản ghi lỗi -> vùng cách ly HDFS + invalid_counts. Khóa của invalid_counts là một batch_id ÂM suy ra
-    từ khoảng offset được yêu cầu, nên chạy lại CÙNG khoảng (vd earliest -> latest) sẽ ghi đè chứ không cộng thêm.
+    từ khoảng offset được yêu cầu, nên chạy lại CÙNG khoảng sẽ ghi đè chứ không cộng thêm.
+    Khoảng earliest -> latest là đếm lại TOÀN BỘ topic nên thay mọi số đếm lỗi cũ của lần chạy (kể cả của
+    streaming); khoảng tự chọn chồng lên phần streaming đã đếm thì số lỗi có thể bị tính hai lần.
 
 Khác streaming: không có watermark (dữ liệu có biên), nên sự kiện đến muộn vẫn được tính.
 
@@ -86,6 +88,10 @@ def main():
     invalid = invalid_events(prepared, run_id).persist()
     counts = [(r["invalid_reason"], r["count"]) for r in invalid.groupBy("invalid_reason").count().collect()]
     invalid_key = -1 - zlib.crc32(f"{args.starting_offsets}|{args.ending_offsets}".encode()) % (2 ** 31)
+    if args.starting_offsets == "earliest" and args.ending_offsets == "latest":
+        with pg.connect() as conn, conn.cursor() as cur:
+            cur.execute("DELETE FROM invalid_counts WHERE run_id = %s", (run_id,))
+        conn.close()
     if counts:
         (invalid.withColumn("batch_id", F.lit(invalid_key))
                 .write.mode("append").partitionBy("run_id").parquet(Paths.quarantine))
