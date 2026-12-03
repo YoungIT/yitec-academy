@@ -16,7 +16,7 @@ SUBMIT = $(DC) exec -T spark-master spark-submit --total-executor-cores $(BATCH_
 GEN    = $(DC) run --rm -T generator
 
 .PHONY: help build up wait down ps clean test prepare stream stop-stream restart-stream stream-logs send \
-        replay demo report rules reconcile sql compact bench-stream bench-batch urls
+        replay demo report rules reconcile sql compact kafka-batch bench-stream bench-batch control urls
 
 help:
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -87,14 +87,22 @@ sql: ## Chạy truy vấn F7 trong spark-apps/sql/f7_queries.sql (ARGS="--from .
 compact: ## Gộp tệp Parquet nhỏ của RUN_ID và báo số tệp trước/sau
 	$(SUBMIT) /opt/spark-apps/batch/compact.py --run-id $(RUN_ID)
 
+kafka-batch: ## Xử lý batch topic Kafka của RUN_ID (earliest -> latest), cùng đường ghi với streaming
+	$(SUBMIT) /opt/spark-apps/batch/kafka_batch_ingest.py --run-id $(RUN_ID) $(ARGS)
+
 bench-stream: ## Test tải streaming (RATES="200 500 1000" BENCH_DURATION=300)
 	./scripts/stream_bench.sh
 
 bench-batch: ## Benchmark batch (SIZES="500000 1000000 2000000" CORES_LIST="1 2 4")
 	./scripts/batch_bench.sh
 
+control: ## Build và chạy Control Center (cần `make up` trước) -> http://localhost:26500
+	$(DC) up -d --no-deps --build control-center
+	@echo "Control Center http://localhost:26500"
+
 urls:
 	@echo "Dashboard      http://localhost:26501"
+	@echo "Control Center http://localhost:26500   (make control)"
 	@echo "Spark Master   http://localhost:26080   (ứng dụng: http://localhost:26040, :26041)"
 	@echo "HDFS NameNode  http://localhost:26870"
 	@echo "Kafka UI       http://localhost:26088"
