@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 
 import requests
 
@@ -156,7 +157,7 @@ def spark_apps(run_id):
     for port in SPARK_APP_PORTS:
         base = f"http://{SPARK_APP_HOST}:{port}/api/v1/applications"
         try:
-            lst = requests.get(base, timeout=0.8).json()
+            lst = requests.get(base, timeout=1.5).json()
         except Exception:
             continue
         for a in lst:
@@ -220,7 +221,7 @@ def pg_stats(run_id):
                    "spark_duplicates": int(st["spark_duplicates"]), "invalid": int(st["invalid"]),
                    "watermark": st["watermark"]},
         "invalid_by_reason": [{"reason": r.reason, "n": int(r.n)} for r in inv.itertuples()],
-        "batches": [{k: (None if v != v else v) for k, v in r.items()}
+        "batches": [{k: (float(v) if isinstance(v, Decimal) else None if v != v else v) for k, v in r.items()}
                     for r in batches.to_dict("records")],
         "rows_total": int(totals["rows"]), "inserted_total": int(totals["inserted"]),
     }

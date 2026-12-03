@@ -1,8 +1,7 @@
-"""Control Center: API + SSE để tự điều khiển pipeline và xem dữ liệu thật chảy qua từng dịch vụ.
+"""Control Center: API (giao diện thăm dò /api/state mỗi 1,5 giây) để tự điều khiển pipeline và xem dữ liệu thật chảy qua từng dịch vụ.
 
 Lệnh Spark chạy qua docker.sock, nhưng CHỈ các lệnh trong commands.py (danh sách trắng).
 """
-import asyncio
 import collections
 import datetime as dt
 import glob
@@ -14,7 +13,6 @@ import time
 import docker
 import psycopg2
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -195,16 +193,6 @@ def create_run(body: NewRun):
 @app.get("/api/state")
 def state(run_id: str):
     return snap.get(run_id)
-
-
-@app.get("/api/events")
-async def events(run_id: str):
-    async def gen():
-        while True:
-            s = await asyncio.to_thread(snap.get, run_id)
-            yield f"data: {json.dumps(s, ensure_ascii=False)}\n\n"
-            await asyncio.sleep(1.5)
-    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/runs/{run_id}/kafka/tail")
