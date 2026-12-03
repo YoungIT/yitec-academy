@@ -19,6 +19,7 @@ x-spark: &spark
     - ./dashboard:/opt/dashboard:ro
     - ./generator:/opt/generator:ro
     - ./tests:/opt/tests
+    - ./control-center/backend:/opt/control-center:ro
   networks: [pipeline]
 
 services:
@@ -165,6 +166,30 @@ services:
     volumes:
       - ./generator:/app
       - ./data:/data
+    networks: [pipeline]
+
+  # ------------------------------------------------------------------ Control Center (tự điều khiển + quan sát pipeline)
+  control-center:
+    build: ./control-center
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CONTROL_CENTER_PORT:-26500}:8000"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      PG_DSN: "host=postgres port=5432 dbname=ecommerce user=ecom password=${POSTGRES_PASSWORD:-ecom}"
+      WATERMARK_MINUTES: ${WATERMARK_MINUTES:-10}
+      COMPOSE_PROJECT: ecommerce-pipeline
+      # Đường dẫn spark-apps BÊN TRONG container spark-master (đổi khi stack chạy từ thư mục khác)
+      SPARK_APPS_DIR: ${CC_SPARK_APPS_DIR:-/opt/spark-apps}
+    volumes:
+      # Phải là CÙNG thư mục data mà spark-master/generator đang mount (manifest, log, kết quả batch)
+      - ${CC_DATA_DIR:-./data}:/data
+      - ./generator:/opt/generator:ro
+      - ./dashboard:/opt/dashboard:ro
+      # Chỉ để chạy các lệnh trong danh sách trắng (control-center/backend/commands.py) trên spark-master
+      - /var/run/docker.sock:/var/run/docker.sock
     networks: [pipeline]
 
 volumes:
