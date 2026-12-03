@@ -126,9 +126,8 @@ def extra(run_id):
     out = {"generator": {
         "prepared": st is not None,
         "sent_total": sum(st["by_kind"].values()) if st else 0,
-        "by_kind": st["by_kind"] if st else {}, "position": st["position"] if st else 0,
-        "max_event_time": st["max_event_time"] if st else None, "last_record": st["last_record"] if st else None,
-        "job": None if not job else {k: job[k] for k in ("target", "rate", "sent", "started", "running")},
+        "max_event_time": st["max_event_time"] if st else None,   # giờ cho mẫu JSON tùy chỉnh (không bị coi là muộn)
+        "job": None if not job else {k: job[k] for k in ("target", "rate", "sent", "running")},
     }}
     try:
         conn = pg()
@@ -210,23 +209,21 @@ def generator(run_id):
     return generators[run_id]
 
 
-@app.post("/api/runs/{run_id}/generator/start")
-def gen_start(run_id: str, body: GenJob):
-    controllable(run_id)
+def _start_generator(run_id, total, rate, duration=0):
     g = generator(run_id)
     if g.job and g.job["running"]:
         fail(run_id, "Bộ sinh", "Bộ sinh đang gửi; hãy dừng trước", 409)
     stop = threading.Event()
-    g.job = {"target": body.total, "rate": body.rate, "sent": 0, "running": True,
+    g.job = {"target": total, "rate": rate, "sent": 0, "running": True,
              "started": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "stop": stop}
-    desc = (f"{body.total:,} sự kiện" if body.total else "không giới hạn") + \
-           (f", {body.rate:g}/giây" if body.rate else ", nhanh nhất") + (f", tối đa {body.duration:g}s" if body.duration else "")
+    desc = (f"{total:,} sự kiện" if total else "không giới hạn") + \
+           (f", {rate:g}/giây" if rate else ", nhanh nhất") + (f", tối đa {duration:g}s" if duration else "")
     log(run_id, "Bộ sinh: bắt đầu gửi", desc)
 
     def work():
         t0 = time.monotonic()
         try:
-            n = g.run(get_producer(), body.total, body.rate, body.duration, stop)
+            n = g.run(get_producer(), total, rate, duration, stop)
             log(run_id, "Bộ sinh: xong", f"đã gửi {n:,} bản ghi trong {time.monotonic() - t0:.1f}s "
                                          f"(vị trí kịch bản {g.state['position']:,})")
         except Exception as e:
@@ -235,6 +232,12 @@ def gen_start(run_id: str, body: GenJob):
             g.job["running"] = False
 
     threading.Thread(target=work, daemon=True).start()
+
+
+@app.post("/api/runs/{run_id}/generator/start")
+def gen_start(run_id: str, body: GenJob):
+    controllable(run_id)
+    _start_generator(run_id, body.total, body.rate, body.duration)
     return {"ok": True}
 
 
@@ -383,17 +386,38 @@ def _launch(argv):
     _jobs_cache["t"] = 0
 
 
-@app.post("/api/runs/{run_id}/stream/start")
-def stream_start(run_id: str):
-    controllable(run_id)
+def _ensure_stream(run_id):
+    """Khởi động streaming nếu chưa chạy (khóa theo lần chạy, chặn bấm hai lần). Trả về mục nhật ký, None nếu đã chạy sẵn."""
     with locks[run_id]:
         if "stream" in collect.run_ps(spark_container()).get(run_id, ()):
-            fail(run_id, "Streaming", "Streaming của lần chạy này đang chạy", 409)
+            return None
         if _free_cores() < commands.STREAM_CORES:
             fail(run_id, "Streaming", f"Cụm Spark không còn đủ {commands.STREAM_CORES} lõi trống", 409)
         _launch(commands.build("stream_start", run_id))
     return log(run_id, "Streaming: khởi động",
                f"spark-submit sales_streaming.py ({commands.STREAM_CORES} lõi), log data/logs/stream-{run_id}.log")
+
+
+@app.post("/api/runs/{run_id}/stream/start")
+def stream_start(run_id: str):
+    controllable(run_id)
+    entry = _ensure_stream(run_id)
+    if not entry:
+        fail(run_id, "Streaming", "Streaming của lần chạy này đang chạy", 409)
+    return entry
+
+
+@app.post("/api/runs/{run_id}/quick-test")
+def quick_test(run_id: str):
+    """Chạy thử nhanh: bật streaming nếu chưa chạy, rồi gửi 500 sự kiện ở 50/giây."""
+    controllable(run_id)
+    g = generator(run_id)
+    if g.job and g.job["running"]:
+        fail(run_id, "Chạy thử nhanh", "Bộ sinh đang gửi; hãy dừng trước", 409)
+    started = _ensure_stream(run_id)
+    _start_generator(run_id, 500, 50)
+    return log(run_id, "Chạy thử nhanh",
+               ("đã khởi động streaming" if started else "streaming đã chạy sẵn") + ", gửi 500 sự kiện ở 50/giây")
 
 
 @app.post("/api/runs/{run_id}/stream/stop")

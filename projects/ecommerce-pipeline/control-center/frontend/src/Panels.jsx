@@ -10,6 +10,10 @@ function block(b, render) {
   return render(b);
 }
 
+// Khối chi tiết: thu gọn mặc định
+const Fold = ({ title, children }) => (
+  <details className="card fold"><summary><h2>{title}</h2></summary>{children}</details>);
+
 // ---------------------------------------------------------------- Kafka: 3 partition vẽ như log
 const CELLS = 20;
 
@@ -62,14 +66,12 @@ function Inspector({ runId }) {
 
 export function KafkaPanel({ s, runId }) {
   return (
-    <section className="card wide">
+    <section className="card">
       <h2>Kafka <small>{s?.kafka?.topic}</small></h2>
       {block(s?.kafka, (k) => !k.exists ? <div className="unavail">Topic chưa tồn tại (chưa prepare).</div> : <>
-        <p className="hint">Mỗi ô là một bản ghi ({CELLS} offset cuối). Ô xanh = Spark streaming đã đọc và commit
-          (vị trí lấy từ checkpoint <code>offsets/</code> trên HDFS, vì nguồn Kafka của Spark không commit vào consumer group);
-          ô cam = nằm trong khoảng offset của job batch gần nhất; ô viền đỏ = chưa xử lý. “lag” tính theo streaming.
-          Vào: <b>{rate(k.in_rate)}</b> · Spark đọc: <b>{rate(k.consumed_rate)}</b>
-          {s?.checkpoint?.ok && s.checkpoint.clean && <> · checkpoint batch #{s.checkpoint.clean.batch_id}</>}</p>
+        <div className="legend" title={`Mỗi ô là một bản ghi (${CELLS} offset cuối); vị trí streaming lấy từ checkpoint offsets/ trên HDFS`}>
+          <span className="sw k-done" /> streaming đã đọc <span className="sw k-batch" /> batch gần nhất <span className="sw k-pending" /> chưa xử lý
+          <span>· Vào <b>{rate(k.in_rate)}</b> · Spark đọc <b>{rate(k.consumed_rate)}</b></span></div>
         {k.partitions.map((p) => <PartitionLog key={p.partition} p={p} batch={s?.batch?.result?.kafka_ranges?.[p.partition]} />)}
       </>)}
       <Inspector runId={runId} />
@@ -78,6 +80,10 @@ export function KafkaPanel({ s, runId }) {
 }
 
 // ---------------------------------------------------------------- Spark
+export function TimelinePanel({ s }) {
+  return <Fold title="Micro-batch (pipeline_batches)">{block(s?.pg, (p) => <BatchTimeline batches={p.batches} />)}</Fold>;
+}
+
 function BatchTimeline({ batches }) {
   if (!batches?.length) return <div className="unavail">Chưa có micro-batch nào được ghi vào pipeline_batches.</div>;
   const max = Math.max(1, ...batches.map((b) => b.n_rows));
@@ -112,8 +118,7 @@ function BatchTimeline({ batches }) {
 
 export function SparkPanel({ s }) {
   return (
-    <section className="card">
-      <h2>Spark</h2>
+    <Fold title="Spark">
       {block(s?.master, (m) => <>
         <div className="workers">{m.workers.map((w) => (
           <div key={w.id} className="worker" title={w.id}>
@@ -133,20 +138,15 @@ export function SparkPanel({ s }) {
           {a.active_stages.map((st) => <div key={st.id} className="progress"><span>stage {st.id} {st.name.slice(0, 40)}: {st.done}/{st.tasks}</span>
             <div className="bar"><div style={{ width: `${(st.done / Math.max(1, st.tasks)) * 100}%` }} /></div></div>)}
         </div>))}
-      <h3>Micro-batch (pipeline_batches)</h3>
-      {block(s?.pg, (p) => <BatchTimeline batches={p.batches} />)}
-    </section>
+    </Fold>
   );
 }
 
 // ---------------------------------------------------------------- PostgreSQL
 export function PgPanel({ s }) {
   return (
-    <section className="card">
-      <h2>PostgreSQL <small>tầng phục vụ, cùng định nghĩa với dashboard</small></h2>
-      {block(s?.pg, (p) => {
-        const maxInv = Math.max(1, ...p.invalid_by_reason.map((r) => r.n));
-        return <>
+    <Fold title="PostgreSQL">
+      {block(s?.pg, (p) => <>
           <div className="kpis">
             <div><small>Đơn hợp lệ</small><b>{num(p.kpis.orders)}</b></div>
             <div><small>Doanh thu sau giảm giá</small><b>{vnd(p.kpis.net)}</b></div>
@@ -160,22 +160,29 @@ export function PgPanel({ s }) {
             <tr><td>Muộn bị loại (watermark)</td><td><b>{num(p.status.dropped_late)}</b></td></tr>
             <tr><td>Cập nhật lúc</td><td>{time(p.status.last_update)}</td></tr>
           </tbody></table>
-          <h3>Không hợp lệ theo lý do (invalid_counts) · {num(p.status.invalid)}</h3>
-          {p.invalid_by_reason.length ? p.invalid_by_reason.map((r) => (
-            <div key={r.reason} className="hbar"><span title={r.reason}>{REASONS[r.reason] || r.reason}</span>
-              <div className="bar bad"><div style={{ width: `${(r.n / maxInv) * 100}%` }} /></div><b>{num(r.n)}</b></div>))
-            : <div className="unavail">Chưa có bản ghi lỗi.</div>}
-        </>;
+        </>)}
+    </Fold>
+  );
+}
+
+export function InvalidPanel({ s }) {
+  return (
+    <Fold title={<>Không hợp lệ theo lý do <small>{num(s?.pg?.status?.invalid)}</small></>}>
+      {block(s?.pg, (p) => {
+        const maxInv = Math.max(1, ...p.invalid_by_reason.map((r) => r.n));
+        return p.invalid_by_reason.length ? p.invalid_by_reason.map((r) => (
+          <div key={r.reason} className="hbar"><span title={r.reason}>{REASONS[r.reason] || r.reason}</span>
+            <div className="bar bad"><div style={{ width: `${(r.n / maxInv) * 100}%` }} /></div><b>{num(r.n)}</b></div>))
+          : <div className="unavail">Chưa có bản ghi lỗi.</div>;
       })}
-    </section>
+    </Fold>
   );
 }
 
 // ---------------------------------------------------------------- HDFS
 export function HdfsPanel({ s }) {
   return (
-    <section className="card">
-      <h2>HDFS <small>WebHDFS</small></h2>
+    <Fold title="HDFS">
       {block(s?.hdfs, (h) => <>
         <table className="kvtable"><tbody>
           <tr><td>Parquet sạch</td><td><b>{num(h.clean.files)}</b> tệp · <b>{bytes(h.clean.bytes)}</b> · tăng {bytes(h.bytes_rate)}/s</td></tr>
@@ -189,7 +196,7 @@ export function HdfsPanel({ s }) {
         </tbody></table>
         <p className="hint">Streaming ghi một nhóm tệp nhỏ mỗi micro-batch (xem <code>make compact</code>).</p>
       </>)}
-    </section>
+    </Fold>
   );
 }
 
@@ -197,14 +204,13 @@ export function HdfsPanel({ s }) {
 export function ActivityPanel({ s }) {
   const items = [...(s?.activity || [])].reverse();
   return (
-    <section className="card">
-      <h2>Nhật ký thao tác</h2>
+    <Fold title="Nhật ký thao tác">
       <div className="activity">
         {items.map((a, i) => (
           <div key={i} className={`act ${a.ok ? "" : "bad"}`}>
             <span className="t">{time(a.ts)}</span><b>{a.action}</b><span>{a.detail}</span></div>))}
         {!items.length && <div className="unavail">Chưa có thao tác nào.</div>}
       </div>
-    </section>
+    </Fold>
   );
 }

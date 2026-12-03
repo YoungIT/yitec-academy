@@ -93,7 +93,6 @@ def load_state(run_id):
     st.setdefault("by_kind", {})            # event / dirty / duplicate / late / malformed / special_* / custom
     st.setdefault("max_event_time", None)   # event_time lớn nhất đã gửi (đồng hồ mô phỏng)
     st.setdefault("last_event", None)       # sự kiện hợp lệ gần nhất (để gửi bản trùng)
-    st.setdefault("last_record", None)     # bản ghi gần nhất đã gửi (hiển thị)
     return st
 
 
@@ -126,7 +125,6 @@ class Generator:
                 st["max_event_time"] = et
             if kind in ("event", "special_order"):
                 st["last_event"] = payload
-        st["last_record"] = payload
 
     def run(self, producer, total, rate, duration, stop):
         """Gửi `total` sự kiện kế tiếp (0 = không giới hạn) ở `rate` bản ghi/giây (0 = nhanh nhất)."""

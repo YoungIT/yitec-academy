@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, num, REASONS } from "./lib.js";
+import { api, genStatus, kafkaTotal, num, REASONS } from "./lib.js";
 
 // Nút gọi API: hiện trạng thái bận và lỗi ngay cạnh nút
 function useAction() {
@@ -29,29 +29,25 @@ const invalidOf = (s, r) => (s?.pg?.invalid_by_reason || []).find((x) => x.reaso
 function GeneratorTab({ s, runId, disabled }) {
   const [total, setTotal] = useState(500);
   const [rateV, setRateV] = useState(50);
-  const [duration, setDuration] = useState(0);
   const [kind, setKind] = useState(SPECIALS[0][0]);
   const [act, busy, msg] = useAction();
   const g = s?.generator || {};
-  const running = g.job?.running;
+  const gs = genStatus(g);
   const start = (body) => act(() => api(`/api/runs/${runId}/generator/start`, body));
   const special = SPECIALS.find((x) => x[0] === kind);
   return (
     <div>
-      <p className="hint">Dùng lại bộ sinh kịch bản của dự án (cùng seed, có nhiễu: trùng, muộn, sai định dạng).
-        Mỗi lần gửi lấy <b>tiếp</b> các sự kiện kế tiếp của kịch bản, không phát lại từ đầu.</p>
+      <p className="hint">Gửi tiếp kịch bản của dự án (có trùng, muộn, sai định dạng).</p>
       <div className="form">
-        <label>Tổng số sự kiện <input type="number" min={0} value={total} onChange={(e) => setTotal(e.target.value)} /> <small>0 = không giới hạn</small></label>
-        <label>Tốc độ (bản ghi/giây) <input type="number" min={0} value={rateV} onChange={(e) => setRateV(e.target.value)} /> <small>0 = nhanh nhất</small></label>
-        <label>Thời lượng tối đa (giây) <input type="number" min={0} value={duration} onChange={(e) => setDuration(e.target.value)} /> <small>0 = không giới hạn</small></label>
+        <label>Tổng số sự kiện <input type="number" min={0} value={total} onChange={(e) => setTotal(e.target.value)} /></label>
+        <label>Tốc độ (bản ghi/giây) <input type="number" min={0} value={rateV} onChange={(e) => setRateV(e.target.value)} /></label>
       </div>
       <div className="btns">
-        <button className="primary" disabled={disabled || busy || running}
-                onClick={() => start({ total: Number(total), rate: Number(rateV), duration: Number(duration) })}>▶ Bắt đầu gửi</button>
-        <button disabled={disabled || busy || !running} onClick={() => act(() => api(`/api/runs/${runId}/generator/stop`, {}))}>■ Dừng</button>
-        <span className="hint">Gửi nhanh:</span>
+        <button className="primary" disabled={disabled || busy || gs.on}
+                onClick={() => start({ total: Number(total), rate: Number(rateV) })}>▶ Gửi</button>
+        <button disabled={disabled || busy || !gs.on} onClick={() => act(() => api(`/api/runs/${runId}/generator/stop`, {}))}>■ Dừng</button>
         {[1, 100].map((n) => (
-          <button key={n} disabled={disabled || busy || running} onClick={() => start({ total: n, rate: 0, duration: 0 })}>+{n}</button>))}
+          <button key={n} disabled={disabled || busy || gs.on} onClick={() => start({ total: n, rate: 0 })}>+{n}</button>))}
       </div>
       <div className="btns special-row" title="Gửi đúng một trường hợp; bộ đếm đổi sau micro-batch kế tiếp (streaming phải đang chạy)">
         <span className="hint">Đặc biệt:</span>
@@ -63,26 +59,12 @@ function GeneratorTab({ s, runId, disabled }) {
       </div>
       {msg}
       <div className="status">
-        {running ? <>Đang gửi: <b>{num(g.job.sent)}</b>{g.job.target ? ` / ${num(g.job.target)}` : ""} ở {g.job.rate || "tối đa"}/s</> : "Không gửi."}
-        {" "}Vị trí trong kịch bản: <b>{num(g.position)}</b>
+        <span className={`state ${gs.on ? "on" : "off"}`}>{gs.text}</span>
+        {gs.on && g.job.target > 0 && <> {num(g.job.sent)}/{num(g.job.target)}</>}
+        {" "}· Trong Kafka <b>{num(kafkaTotal(s?.kafka))}</b> <small>(gửi từ trang này {num(g.sent_total)})</small>
       </div>
-      <KindCounts byKind={g.by_kind} />
-      {g.last_record && <details><summary>Bản ghi gần nhất</summary>
-        <pre className="json">{typeof g.last_record === "string" ? g.last_record : JSON.stringify(g.last_record, null, 1)}</pre></details>}
     </div>
   );
-}
-
-const KIND_LABEL = {
-  event: "hợp lệ", dirty: "bẩn (sửa được)", duplicate: "trùng", late: "muộn", malformed: "sai định dạng",
-  special_order: "đơn hợp lệ (đặc biệt)", special_duplicate: "trùng (đặc biệt)", special_late: "muộn (đặc biệt)",
-  special_malformed: "JSON hỏng (đặc biệt)", special_unknown_product: "SP lạ (đặc biệt)", custom: "JSON tùy chỉnh",
-};
-
-function KindCounts({ byKind }) {
-  const e = Object.entries(byKind || {});
-  if (!e.length) return null;
-  return <div className="chips">{e.map(([k, v]) => <span key={k} className="chip">{KIND_LABEL[k] || k}: <b>{num(v)}</b></span>)}</div>;
 }
 
 // ---------------------------------------------------------------- b. JSON tùy chỉnh
@@ -109,8 +91,7 @@ function CustomTab({ s, runId, disabled }) {
   const bad = lines?.filter((l) => l.reason).length ?? 0;
   return (
     <div>
-      <p className="hint">Mỗi dòng một bản ghi JSON. Kiểm tra trước theo đúng các luật của Spark (transform.py);
-        trùng lặp và đến muộn chỉ biết được khi Spark xử lý.</p>
+      <p className="hint">Mỗi dòng một JSON; kiểm tra theo đúng luật của Spark (transform.py).</p>
       <textarea rows={7} value={text} onChange={(e) => { setText(e.target.value); setLines(null); }}
                 placeholder='{"event_id": "...", "run_id": "...", "event_type": "view", ...}' />
       <div className="btns">
@@ -141,12 +122,8 @@ function DbTab({ s, runId, disabled }) {
   const post = (path, body) => act(() => api(`/api/runs/${runId}/db/${path}`, body));
   return (
     <div>
-      <p className="hint">Bảng nguồn kiểu OLTP <code>shop_src.orders</code> + <code>order_items</code> trong cùng PostgreSQL.
-        Connector là <b>polling CDC</b> (không phải Debezium): mỗi giây quét các dòng có <code>(updated_at, order_id)</code> lớn hơn
-        vị trí đã lưu, đổi thành sự kiện <code>order</code>/<code>payment</code> rồi gửi vào topic.</p>
-      <p className="hint warn">Sự kiện CDC dùng giờ thật (updated_at), còn bộ sinh dùng giờ mô phỏng. Nên dùng một lần chạy riêng cho nguồn DB,
-        nếu không watermark sẽ nhảy lên và sự kiện mô phỏng bị coi là muộn. Hủy đơn sau khi đặt chỉ thêm dòng “cancelled”:
-        pipeline chỉ ghi thêm (append-only) nên doanh thu đã tính không bị trừ (xem “Giới hạn đã biết” trong README).</p>
+      <p className="hint" title="Sự kiện CDC dùng giờ thật, bộ sinh dùng giờ mô phỏng: nên dùng một lần chạy riêng cho nguồn DB, nếu không sự kiện mô phỏng bị coi là muộn.">
+        <code>shop_src.orders</code> → polling CDC mỗi giây → topic. Nên dùng lần chạy riêng.</p>
       <div className="btns">
         <label>N <input type="number" min={1} max={1000} value={n} onChange={(e) => setN(e.target.value)} style={{ width: 70 }} /></label>
         <button disabled={disabled || busy} onClick={() => post("insert", { n: Number(n) })}>Thêm N đơn</button>
@@ -185,71 +162,61 @@ export function SourcePanel(props) {
 // ---------------------------------------------------------------- Xử lý: streaming / batch
 export function ProcessingPanel({ s, runId, disabled }) {
   const [act, busy, msg] = useAction();
-  const [mode, setMode] = useState("all");
-  const [range, setRange] = useState({});
+  const [mode, setMode] = useState("stream");
+  const [range, setRange] = useState(null);   // null = toàn bộ topic
   const running = (s?.jobs?.running || {})[runId] || [];
   const streaming = running.includes("stream");
   const batching = running.includes("batch");
   const parts = s?.kafka?.partitions || [];
   const m = s?.master || {};
-  const free = m.ok ? m.cores - m.coresused : null;
-  const batchApp = (s?.apps?.apps || []).find((a) => a.name.startsWith("ecommerce-kafka-batch-"));
   const res = s?.batch?.result;
+  const post = (path, body = {}) => act(() => api(`/api/runs/${runId}/${path}`, body));
 
   const startBatch = () => {
-    let body = {};
-    if (mode === "range") {
-      const st = {}, en = {};
-      for (const p of parts) {
-        st[p.partition] = Number(range[`s${p.partition}`] ?? p.start);
-        en[p.partition] = Number(range[`e${p.partition}`] ?? p.end);
-      }
-      body = { starting: st, ending: en };
+    if (!range) return post("batch/start");
+    const st = {}, en = {};
+    for (const p of parts) {
+      st[p.partition] = Number(range[`s${p.partition}`] ?? p.start);
+      en[p.partition] = Number(range[`e${p.partition}`] ?? p.end);
     }
-    return act(() => api(`/api/runs/${runId}/batch/start`, body));
+    return post("batch/start", { starting: st, ending: en });
   };
 
   return (
     <section className="card">
-      <h2>2 · Xử lý</h2>
-      <p className="hint">Cụm Spark: {m.ok ? <><b>{free}</b> / {m.cores} lõi trống</> : "không truy cập được"}. Mỗi job dùng 2 lõi.</p>
-      <div className="mode">
-        <h3>Streaming <span className={`badge ${streaming ? "on" : ""}`}>{streaming ? "đang chạy" : "dừng"}</span></h3>
-        <p className="hint">sales_streaming.py: micro-batch 5 giây, watermark 10 phút, checkpoint riêng của lần chạy.</p>
+      <h2>2 · Xử lý <small>{m.ok ? `${m.cores - m.coresused}/${m.cores} lõi trống, mỗi job 2 lõi` : "Spark không truy cập được"}</small></h2>
+      <div className="seg">
+        <button className={mode === "stream" ? "on" : ""} onClick={() => setMode("stream")}>Streaming <span className={`state ${streaming ? "on" : "off"}`}>{streaming ? "chạy" : "dừng"}</span></button>
+        <button className={mode === "batch" ? "on" : ""} onClick={() => setMode("batch")}>Batch <span className={`state ${batching ? "on" : "off"}`}>{batching ? "chạy" : "rảnh"}</span></button>
+      </div>
+      {mode === "stream" ? <>
+        <p className="hint">Micro-batch 5 giây, watermark 10 phút, giữ checkpoint.</p>
         <div className="btns">
-          <button className="primary" disabled={disabled || busy || streaming} onClick={() => act(() => api(`/api/runs/${runId}/stream/start`, {}))}>▶ Chạy streaming</button>
-          <button disabled={disabled || busy || !streaming} onClick={() => act(() => api(`/api/runs/${runId}/stream/stop`, {}))}>■ Dừng (giữ checkpoint)</button>
+          {streaming
+            ? <button className="primary" disabled={disabled || busy} onClick={() => post("stream/stop")}>■ Dừng streaming</button>
+            : <button className="primary" disabled={disabled || busy} onClick={() => post("stream/start")}>▶ Chạy streaming</button>}
         </div>
         {s?.stream_log?.length > 0 && <details><summary>Log streaming</summary><pre className="log">{s.stream_log.join("\n")}</pre></details>}
-      </div>
-      <div className="mode">
-        <h3>Batch <span className={`badge ${batching ? "on" : ""}`}>{batching ? "đang chạy" : "rảnh"}</span></h3>
-        <p className="hint">kafka_batch_ingest.py: đọc topic trong khoảng offset cố định, cùng transform và cùng đường ghi
-          HDFS/PostgreSQL với streaming. Chạy lại không nhân đôi (ON CONFLICT).</p>
-        <label className="check"><input type="radio" checked={mode === "all"} onChange={() => setMode("all")} /> Toàn bộ topic (earliest → latest)</label>
-        <label className="check"><input type="radio" checked={mode === "range"} onChange={() => setMode("range")} /> Khoảng offset tự chọn</label>
-        {mode === "range" && <table className="range"><thead><tr><th>Partition</th><th>Từ</th><th>Đến (không gồm)</th></tr></thead><tbody>
-          {parts.map((p) => (<tr key={p.partition}><td>P{p.partition}</td>
-            <td><input type="number" min={p.start} max={p.end} value={range[`s${p.partition}`] ?? p.start}
-                       onChange={(e) => setRange({ ...range, [`s${p.partition}`]: e.target.value })} /></td>
-            <td><input type="number" min={p.start} max={p.end} value={range[`e${p.partition}`] ?? p.end}
-                       onChange={(e) => setRange({ ...range, [`e${p.partition}`]: e.target.value })} /></td></tr>))}
-        </tbody></table>}
+      </> : <>
+        <p className="hint">Đọc topic một lần, cùng đường ghi với streaming; chạy lại không nhân đôi.</p>
         <div className="btns">
-          <button className="primary" disabled={disabled || busy || batching} onClick={startBatch}>▶ Chạy batch</button>
+          <button className="primary" disabled={disabled || busy || batching} onClick={startBatch}>
+            ▶ Chạy batch {range ? "(khoảng tự chọn)" : "(toàn bộ topic)"}</button>
         </div>
-        {batchApp && <div className="status">Ứng dụng {batchApp.id}: job đang chạy {batchApp.running_jobs}
-          {batchApp.active_stages.map((st) => <div key={st.id} className="progress"><span>stage {st.id}: {st.done}/{st.tasks} task</span>
-            <div className="bar"><div style={{ width: `${(st.done / Math.max(1, st.tasks)) * 100}%` }} /></div></div>)}</div>}
-        {res && <div className="result">
-          <b>Kết quả batch #{res.batch_id}</b> <small>({res.finished_at?.slice(11, 19)} UTC)</small>
-          <div>Đọc {num(res.messages_read)} bản ghi Kafka → {num(res.valid_unique)} sự kiện hợp lệ (đã loại trùng)</div>
-          <div>Chèn mới: {num(res.inserted.order_lines)} dòng hàng, {num(res.inserted.payments)} thanh toán, {num(res.inserted.session_events)} sự kiện phiên</div>
-          <div>Đã có sẵn (bỏ qua): <b>{num(res.already_present)}</b> · không hợp lệ: {num(Object.values(res.invalid).reduce((a, b) => a + b, 0))}</div>
-          <div className="mono small">{Object.entries(res.kafka_ranges).map(([p, r]) => `P${p}: ${r.from}→${r.to}`).join("  ")}</div>
-        </div>}
+        <details onToggle={(e) => setRange(e.currentTarget.open ? {} : null)}>
+          <summary>Tuỳ chọn: khoảng offset</summary>
+          <table className="range"><thead><tr><th>Partition</th><th>Từ</th><th>Đến (không gồm)</th></tr></thead><tbody>
+            {parts.map((p) => (<tr key={p.partition}><td>P{p.partition}</td>
+              <td><input type="number" min={p.start} max={p.end} value={range?.[`s${p.partition}`] ?? p.start}
+                         onChange={(e) => setRange({ ...range, [`s${p.partition}`]: e.target.value })} /></td>
+              <td><input type="number" min={p.start} max={p.end} value={range?.[`e${p.partition}`] ?? p.end}
+                         onChange={(e) => setRange({ ...range, [`e${p.partition}`]: e.target.value })} /></td></tr>))}
+          </tbody></table>
+        </details>
+        {res && <div className="status">Batch #{res.batch_id} ({res.finished_at?.slice(11, 19)} UTC): đọc {num(res.messages_read)},
+          chèn mới {num(res.inserted.order_lines + res.inserted.payments + res.inserted.session_events)}, đã có sẵn {num(res.already_present)}</div>}
         {s?.batch?.log?.length > 0 && <details><summary>Log batch</summary><pre className="log">{s.batch.log.join("\n")}</pre></details>}
-      </div>
+      </>}
       {msg}
     </section>
   );

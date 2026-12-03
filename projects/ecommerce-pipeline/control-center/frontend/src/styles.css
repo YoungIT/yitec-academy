@@ -16,7 +16,6 @@ h1 { font-size: 19px; margin: 0; }
 h1 small { font-size: 13px; margin-left: 6px; }
 h2 { font-size: 14px; margin: 0 0 8px; }
 h2 small { margin-left: 6px; font-size: 11px; }
-h3 { font-size: 13px; margin: 10px 0 6px; }
 
 .health { display: flex; gap: 6px; flex-wrap: wrap; }
 .pill { padding: 2px 9px; border-radius: 999px; background: #e8ebf2; font-size: 12px; }
@@ -41,10 +40,13 @@ aside { display: flex; flex-direction: column; gap: 12px; }
 main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 0; }
-.card.wide { grid-column: 1 / -1; }
+.fold > summary { list-style: none; display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); }
+.fold > summary::before { content: "▸"; color: var(--muted); }
+.fold[open] > summary::before { content: "▾"; }
+.fold > summary h2 { margin: 0; }
+.fold[open] > summary { margin-bottom: 8px; }
 
 .hint { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
-.hint.warn { color: #92400e; background: #fef6e7; padding: 6px 8px; border-radius: 5px; }
 .note { background: #fef6e7; border: 1px solid #f3dca8; padding: 8px; border-radius: 8px; margin: 0; }
 .empty { color: var(--muted); }
 .err { color: var(--red); font-size: 12px; margin-top: 6px; }
@@ -58,9 +60,10 @@ main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .file { border: 1px dashed #c5cbd8; border-radius: 5px; padding: 3px 8px; cursor: pointer; }
 .file input { display: none; }
 .status { font-size: 12px; margin: 6px 0; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
-.chip { background: #eef1f7; border-radius: 4px; padding: 1px 6px; font-size: 11px; }
-pre.json, pre.log { background: #0f172a; color: #e2e8f0; padding: 8px; border-radius: 6px; font-size: 10.5px;
+.state { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+.state.on { background: #dcf5ea; color: #065f46; }
+.state.off { background: #e8ebf2; color: var(--muted); }
+pre.log { background: #0f172a; color: #e2e8f0; padding: 8px; border-radius: 6px; font-size: 10.5px;
   max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
 details summary { cursor: pointer; font-size: 12px; color: var(--muted); margin-top: 6px; }
 
@@ -83,10 +86,11 @@ table { border-collapse: collapse; width: 100%; }
 .line { display: flex; gap: 10px; font-size: 12px; padding: 1px 4px; }
 .line.good { color: #065f46; } .line.bad { color: var(--red); }
 
-.mode { border-top: 1px solid var(--line); padding-top: 4px; }
-.badge { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: #e8ebf2; color: var(--muted); margin-left: 6px; }
-.badge.on { background: #dcf5ea; color: #065f46; }
-.result { background: #f2f7ff; border: 1px solid #cfe0fb; border-radius: 6px; padding: 8px; font-size: 12px; margin-top: 6px; }
+.seg { display: inline-flex; border: 1px solid #c5cbd8; border-radius: 6px; overflow: hidden; }
+.seg button { border: none; border-radius: 0; padding: 4px 12px; display: flex; gap: 6px; align-items: center; }
+.seg button + button { border-left: 1px solid #c5cbd8; }
+.seg button.on { background: #eaf1ff; color: var(--blue); font-weight: 600; }
+.seg .state { font-size: 10.5px; padding: 0 6px; }
 .progress { font-size: 11px; margin: 3px 0; }
 .bar { height: 7px; background: #e8ebf2; border-radius: 4px; overflow: hidden; flex: 1; }
 .bar > div { height: 100%; background: var(--blue); }
@@ -105,6 +109,8 @@ table { border-collapse: collapse; width: 100%; }
 .kv { display: flex; justify-content: space-between; gap: 6px; }
 .kv span { color: var(--muted); }
 .kv b { font-weight: 600; text-align: right; }
+.kv.minor { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+.node .state { margin: 2px 0 6px; }
 .sub { font-weight: 600; font-size: 11px; margin-top: 3px; color: var(--green); }
 .part { margin: 4px 0; }
 .part-head, .part-foot { display: flex; justify-content: space-between; font-size: 10.5px; }
@@ -141,6 +147,7 @@ table { border-collapse: collapse; width: 100%; }
 .axis { stroke: #c5cbd8; }
 .legend { font-size: 11px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .sw { width: 10px; height: 10px; display: inline-block; border-radius: 2px; }
+.sw.k-done { background: var(--blue); } .sw.k-batch { background: #f59e0b; } .sw.k-pending { background: #fff; border: 1px solid var(--red); }
 .sw.new { background: var(--green); } .sw.stream { background: #c7d2fe; } .sw.batch { background: #fcd9a8; }
 
 /* ---- PostgreSQL ---- */

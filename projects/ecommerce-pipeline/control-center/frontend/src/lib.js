@@ -32,6 +32,12 @@ export function bytes(b) {
   return `${nf1.format(b)} ${u[i]}`;
 }
 
+// Trạng thái bộ sinh (job gửi từ trang) và tổng bản ghi thật trong topic (mọi nguồn, mọi lần chạy)
+export const genStatus = (g) => (g?.job?.running
+  ? { on: true, text: `Đang gửi ${g.job.rate ? `${nf1.format(g.job.rate)}/s` : "nhanh nhất"}` }
+  : { on: false, text: "Đang dừng" });
+export const kafkaTotal = (k) => (k?.ok && k.exists ? k.partitions.reduce((a, p) => a + p.end, 0) : null);
+
 export const time = (iso) => (iso ? new Date(iso).toLocaleTimeString("vi-VN") : "—");
 
 // Lý do không hợp lệ (README, mục F3)

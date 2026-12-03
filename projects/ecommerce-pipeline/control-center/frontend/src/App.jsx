@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./lib.js";
 import PipelineMap from "./PipelineMap.jsx";
 import { SourcePanel, ProcessingPanel } from "./Controls.jsx";
-import { KafkaPanel, SparkPanel, HdfsPanel, PgPanel, ActivityPanel } from "./Panels.jsx";
+import { KafkaPanel, SparkPanel, TimelinePanel, HdfsPanel, PgPanel, InvalidPanel, ActivityPanel } from "./Panels.jsx";
 
 // Thăm dò /api/state mỗi 5 giây (backend dùng chung một ảnh chụp cho mọi trình duyệt)
 function useLiveState(runId) {
@@ -27,8 +27,9 @@ function useLiveState(runId) {
   return [s, live];
 }
 
-function RunBar({ runs, runId, setRunId, reload }) {
+function RunBar({ runs, runId, setRunId, reload, canControl, s }) {
   const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
   const [seed, setSeed] = useState(42);
   const [msg, setMsg] = useState(null);
   const create = async () => {
@@ -38,6 +39,12 @@ function RunBar({ runs, runId, setRunId, reload }) {
       setMsg(null); setName("");
       await reload(); setRunId(id);
     } catch (e) { setMsg(e.message); }
+  };
+  // Bật streaming nếu chưa chạy (backend chặn khởi động hai lần), rồi gửi 500 sự kiện ở 50/giây
+  const quick = async () => {
+    setBusy(true);
+    try { await api(`/api/runs/${runId}/quick-test`, {}); setMsg(null); } catch (e) { setMsg(e.message); }
+    setBusy(false);
   };
   return (
     <div className="runbar">
@@ -49,6 +56,8 @@ function RunBar({ runs, runId, setRunId, reload }) {
             </option>))}
         </select>
       </label>
+      {canControl && <button className="primary" disabled={busy || s?.generator?.job?.running} onClick={quick}
+                             title="Bật streaming nếu chưa chạy, rồi gửi 500 sự kiện ở 50/giây">▶ Chạy thử nhanh</button>}
       <span className="sep" />
       <label>Tạo mới <span className="prefix">cc-</span>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="demo1" size={10} />
@@ -99,21 +108,22 @@ export default function App() {
         <h1>Trung tâm điều khiển <small>pipeline phân tích bán hàng TMĐT</small></h1>
         <Health s={s} live={live} />
       </header>
-      <RunBar runs={runs} runId={runId} setRunId={setRunId} reload={reload} />
+      <RunBar runs={runs} runId={runId} setRunId={setRunId} reload={reload} canControl={canControl} s={s} />
       {!runId ? <p className="empty">Chưa có lần chạy nào. Tạo một lần chạy mới (tiền tố cc-) ở trên.</p> : (
         <div className="layout">
           <aside>
-            {!canControl && <p className="note">Lần chạy <b>{runId}</b> không do Control Center tạo nên chỉ được xem.
-              Control Center chỉ điều khiển các lần chạy có tiền tố <code>cc-</code>.</p>}
+            {!canControl && <p className="note">Chỉ xem: Control Center chỉ điều khiển lần chạy có tiền tố <code>cc-</code>.</p>}
             <SourcePanel s={s} runId={runId} disabled={!canControl} />
             <ProcessingPanel s={s} runId={runId} disabled={!canControl} />
           </aside>
           <main>
             <PipelineMap s={s} />
+            <KafkaPanel s={s} runId={runId} />
             <div className="grid">
-              <KafkaPanel s={s} runId={runId} />
               <SparkPanel s={s} />
+              <TimelinePanel s={s} />
               <PgPanel s={s} />
+              <InvalidPanel s={s} />
               <HdfsPanel s={s} />
               <ActivityPanel s={s} />
             </div>

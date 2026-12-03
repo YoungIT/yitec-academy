@@ -93,16 +93,18 @@ Control Center chỉ **điều khiển** các lần chạy do nó tạo (tiền 
 | Điều khiển | Làm gì |
 |---|---|
 | Tạo mới `cc-…` | Giống `make prepare`: danh mục sản phẩm, topic 3 partition, manifest |
-| **Bộ sinh JSON** | Dùng lại `generator/` (cùng kịch bản, cùng nhiễu). Tổng số sự kiện (mặc định 500), tốc độ (mặc định 50/giây), thời lượng, Bắt đầu/Dừng, gửi nhanh +1/+100. Mỗi lần gửi lấy **tiếp** các sự kiện kế tiếp (vị trí lưu ở `data/runs/<run>/control_center.json`). Dòng **Sự kiện đặc biệt**: chọn một đơn hợp lệ, bản trùng, sự kiện muộn hơn watermark, JSON hỏng hoặc sản phẩm lạ rồi bấm Gửi; bên cạnh là bộ đếm tương ứng để xem nó thay đổi |
+| **▶ Chạy thử nhanh** (thanh trên cùng) | Bật streaming nếu chưa chạy (không khởi động hai lần), rồi gửi 500 sự kiện ở 50/giây. Nút Bộ sinh hiện “Đang gửi N/s” hoặc “Đang dừng”; “Trong Kafka” là tổng end offset thật của topic (mọi nguồn) |
+| **Bộ sinh JSON** | Dùng lại `generator/` (cùng kịch bản, cùng nhiễu). Tổng số sự kiện (mặc định 500), tốc độ (mặc định 50/giây), Gửi/Dừng, gửi nhanh +1/+100. Mỗi lần gửi lấy **tiếp** các sự kiện kế tiếp (vị trí lưu ở `data/runs/<run>/control_center.json`). Dòng **Sự kiện đặc biệt**: chọn một đơn hợp lệ, bản trùng, sự kiện muộn hơn watermark, JSON hỏng hoặc sản phẩm lạ rồi bấm Gửi; bên cạnh là bộ đếm tương ứng để xem nó thay đổi |
 | **JSON tùy chỉnh** | Dán hoặc tải tệp JSON lines; “Kiểm tra” dự đoán lý do lỗi theo đúng luật của `transform.py`; gửi nguyên văn vào topic |
 | **Nguồn DB** | Bảng nguồn `shop_src.orders` + `order_items` (tạo tự động trong cùng PostgreSQL). “Thêm N đơn” và “Cập nhật ngẫu nhiên” (mỗi đơn đang chờ được thanh toán thành công, thanh toán lỗi hoặc hủy). **Connector polling CDC** (không phải Debezium) quét `(updated_at, order_id)` mỗi giây, đổi dòng thành sự kiện `order`/`payment` và gửi vào Kafka; hiện vị trí và độ trễ. Sự kiện CDC dùng giờ thật nên hãy dùng một lần chạy riêng |
-| **Streaming** | Chạy/dừng `sales_streaming.py` của lần chạy (như `make stream` / `make stop-stream`) |
-| **Batch** | Chạy `spark-apps/batch/kafka_batch_ingest.py` (như `make kafka-batch`): đọc topic trong khoảng offset cố định (toàn bộ hoặc tự chọn theo partition), cùng transform và cùng đường ghi HDFS/PostgreSQL với streaming. Chạy lại không nhân đôi doanh thu (`ON CONFLICT`, `sales_minute` chỉ cộng dòng mới). Batch không dùng watermark nên sự kiện muộn vẫn được tính |
+| **Xử lý: Streaming** | Công tắc Streaming / Batch, mỗi chế độ một nút chính. Chạy/dừng `sales_streaming.py` của lần chạy (như `make stream` / `make stop-stream`) |
+| **Xử lý: Batch** | Chạy `spark-apps/batch/kafka_batch_ingest.py` (như `make kafka-batch`): mặc định đọc toàn bộ topic, khoảng offset theo partition nằm trong “Tuỳ chọn”; cùng transform và cùng đường ghi HDFS/PostgreSQL với streaming. Chạy lại không nhân đôi doanh thu (`ON CONFLICT`, `sales_minute` chỉ cộng dòng mới). Batch không dùng watermark nên sự kiện muộn vẫn được tính |
 
+Mặc định chỉ hiện thanh trên cùng, nguồn dữ liệu, xử lý, bản đồ và Kafka; các khối chi tiết còn lại thu gọn, bấm để mở.
 Các khối quan sát: Kafka (20 offset cuối từng partition vẽ như log, vị trí của Spark đọc từ checkpoint `offsets/` trên HDFS
-qua WebHDFS, lag, tốc độ, nút xem 5 bản ghi cuối mỗi partition), Spark (worker/lõi, ứng dụng, job/stage qua REST 4040+, dòng thời gian
-micro-batch từ `pipeline_batches`), HDFS (tệp/dung lượng của Parquet sạch, vùng cách ly, phân vùng), PostgreSQL (số dòng
-từng bảng, `invalid_counts` theo lý do, chỉ số dùng chính `dashboard/queries.py`) và nhật ký thao tác.
+qua WebHDFS, lag, tốc độ, nút xem 5 bản ghi cuối mỗi partition), Spark (worker/lõi, ứng dụng, job/stage qua REST 4040+), dòng thời gian
+micro-batch từ `pipeline_batches`, HDFS (tệp/dung lượng của Parquet sạch, vùng cách ly, phân vùng), PostgreSQL (số dòng
+từng bảng, chỉ số dùng chính `dashboard/queries.py`), `invalid_counts` theo lý do và nhật ký thao tác.
 
 **Bảo mật:** dịch vụ mount `/var/run/docker.sock` để chạy job Spark trong container `spark-master`, nhưng chỉ chạy các
 lệnh cố định trong `control-center/backend/commands.py` (run_id được kiểm tra, offset phải là số nguyên). Quyền docker.sock

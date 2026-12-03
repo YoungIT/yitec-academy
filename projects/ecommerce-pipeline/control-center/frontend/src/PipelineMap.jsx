@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { bytes, num, rate, vndShort } from "./lib.js";
+import { bytes, genStatus, kafkaTotal, num, rate, vndShort } from "./lib.js";
 
 // Bản đồ pipeline: các nút là dịch vụ thật, hạt chạy trên cạnh có mật độ theo tốc độ ĐO ĐƯỢC
 // (chênh lệch offset Kafka, checkpoint Spark, pipeline_batches, invalid_counts trong ~30 giây gần nhất).
 
 const NODES = {
-  gen: { x: 20, y: 24, w: 200, h: 140, title: "Bộ sinh JSON" },
+  gen: { x: 20, y: 34, w: 200, h: 120, title: "Bộ sinh JSON" },
   db: { x: 20, y: 226, w: 200, h: 150, title: "Nguồn DB · polling CDC" },
   kafka: { x: 300, y: 84, w: 220, h: 232, title: "Kafka" },
   spark: { x: 600, y: 104, w: 200, h: 192, title: "Spark" },
@@ -96,6 +96,7 @@ export default function PipelineMap({ s }) {
   };
   const [paths, dots] = useParticles(rates);
   const lastBatch = [...(pg.batches || [])].reverse().find((b) => b.n_rows > 0);
+  const gs = genStatus(g);
 
   return (
     <section className="card map">
@@ -115,11 +116,10 @@ export default function PipelineMap({ s }) {
         </g>
         {dots}
 
-        <Node id="gen" ok={g.prepared} active={g.job?.running}>
-          <Row k="Đã gửi (từ đây)" v={num(g.sent_total)} />
-          <Row k="Tốc độ" v={rate(g.rate)} />
-          <Row k="Tiến độ" v={g.job?.running ? `▶ ${num(g.job.sent)}${g.job.target ? "/" + num(g.job.target) : ""}` : "nghỉ"} />
-          <Row k="Giờ mô phỏng" v={g.max_event_time ? g.max_event_time.slice(11, 19) : "—"} />
+        <Node id="gen" ok={g.prepared} active={gs.on}>
+          <div className={`state ${gs.on ? "on" : "off"}`}>{gs.text}</div>
+          <Row k="Trong Kafka" v={num(kafkaTotal(k))} />
+          <div className="kv minor"><span>gửi từ trang này</span><span>{num(g.sent_total)}</span></div>
         </Node>
 
         <Node id="db" ok={s ? c.ok : undefined} active={c.enabled}>
