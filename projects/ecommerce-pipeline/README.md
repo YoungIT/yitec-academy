@@ -58,6 +58,7 @@ make test                       # kiểm thử E1, E3, kiểm tra dữ liệu, b
 | Giao diện | Địa chỉ |
 |---|---|
 | Dashboard | http://localhost:26501 |
+| Control Center (`make control`) | http://localhost:26500 |
 | Spark Master / ứng dụng | http://localhost:26080 · http://localhost:26040 · :26041 |
 | HDFS NameNode | http://localhost:26870 |
 | Kafka UI | http://localhost:26088 |
@@ -79,6 +80,37 @@ Dashboard có ô chọn lần chạy.
 **Thời gian mô phỏng.** `event_time` chạy độc lập với giờ thật. Sự kiện được phát theo thứ tự thời gian với tốc độ `RATE`.
 Vì vậy 5 phút thật bao trùm khoảng 4 giờ mô phỏng: 90 phút bình thường → **60 phút khuyến mãi** (lưu lượng ×2,5,
 giảm giá 20%) → 90 phút bình thường. Kịch bản nằm ở `generator/scenarios/default.json`.
+
+## Control Center: tự điều khiển pipeline (http://localhost:26500)
+
+`make control` build và chạy dịch vụ `control-center` (FastAPI + React, chỉ mở ở `127.0.0.1:26500`). Trang chính là
+**bản đồ pipeline**: Bộ sinh / Nguồn DB → Kafka → Spark → HDFS + PostgreSQL. Mỗi nút đọc số liệu **thật** của dịch vụ
+(nút nào không truy cập được thì hiện “không truy cập được”, phần còn lại vẫn chạy). Hạt chạy trên các cạnh có mật độ theo
+tốc độ đo được trong ~10 giây gần nhất. Giao diện tự làm mới mỗi 1,5 giây.
+
+Control Center chỉ **điều khiển** các lần chạy do nó tạo (tiền tố `cc-`); lần chạy khác chỉ được xem.
+
+| Điều khiển | Làm gì |
+|---|---|
+| Tạo mới `cc-…` | Giống `make prepare`: danh mục sản phẩm, topic 3 partition, manifest |
+| **Bộ sinh JSON** | Dùng lại `generator/` (cùng kịch bản, cùng nhiễu). Tổng số sự kiện, tốc độ, thời lượng, Bắt đầu/Dừng, gửi nhanh +1/+100/+1.000. Mỗi lần gửi lấy **tiếp** các sự kiện kế tiếp (vị trí lưu ở `data/runs/<run>/control_center.json`) |
+| **Sự kiện đặc biệt** | Một đơn hợp lệ, bản trùng, sự kiện muộn hơn watermark, JSON hỏng, sản phẩm lạ; kèm bộ đếm tương ứng để xem nó thay đổi |
+| **JSON tùy chỉnh** | Dán hoặc tải tệp JSON lines; “Kiểm tra” dự đoán lý do lỗi theo đúng luật của `transform.py`; gửi nguyên văn vào topic |
+| **Nguồn DB** | Bảng nguồn `shop_src.orders` + `order_items` (tạo tự động trong cùng PostgreSQL). Thêm N đơn, thanh toán thành công/lỗi, hủy đơn. **Connector polling CDC** (không phải Debezium) quét `(updated_at, order_id)` mỗi giây, đổi dòng thành sự kiện `order`/`payment` và gửi vào Kafka; hiện vị trí và độ trễ. Sự kiện CDC dùng giờ thật nên hãy dùng một lần chạy riêng |
+| **Streaming** | Chạy/dừng `sales_streaming.py` của lần chạy (như `make stream` / `make stop-stream`) |
+| **Batch** | Chạy `spark-apps/batch/kafka_batch_ingest.py` (như `make kafka-batch`): đọc topic trong khoảng offset cố định (toàn bộ hoặc tự chọn theo partition), cùng transform và cùng đường ghi HDFS/PostgreSQL với streaming. Chạy lại không nhân đôi doanh thu (`ON CONFLICT`, `sales_minute` chỉ cộng dòng mới). Batch không dùng watermark nên sự kiện muộn vẫn được tính |
+
+Các khối quan sát: Kafka (offset cuối từng partition vẽ như log, vị trí của Spark đọc từ checkpoint `offsets/` trên HDFS
+qua WebHDFS, lag, tốc độ, xem N bản ghi cuối), Spark (worker/lõi, ứng dụng, job/stage qua REST 4040+, dòng thời gian
+micro-batch từ `pipeline_batches`), HDFS (tệp/dung lượng của Parquet sạch, vùng cách ly, phân vùng), PostgreSQL (số dòng
+từng bảng, `invalid_counts` theo lý do, chỉ số dùng chính `dashboard/queries.py`) và nhật ký thao tác.
+
+**Bảo mật:** dịch vụ mount `/var/run/docker.sock` để chạy job Spark trong container `spark-master`, nhưng chỉ chạy các
+lệnh cố định trong `control-center/backend/commands.py` (run_id được kiểm tra, offset phải là số nguyên). Quyền docker.sock
+tương đương root trên máy; chỉ dùng trên máy demo, đừng mở cổng ra ngoài.
+
+Biến môi trường khi stack chạy từ thư mục khác: `CC_DATA_DIR` (thư mục `data` mà spark-master đang mount, để dùng chung
+manifest/log) và `CC_SPARK_APPS_DIR` (đường dẫn `spark-apps` bên trong container spark-master).
 
 ## Quy ước tính chỉ số (mục 4.3)
 
@@ -186,6 +218,7 @@ spark-apps/
   sql/               f7_queries.sql
 postgres/init.sql    schema tầng phục vụ
 dashboard/           app.py (Streamlit), queries.py (SQL dùng chung với reconcile)
+control-center/      backend/ (FastAPI) + frontend/ (React, Vite): điều khiển và quan sát pipeline
 tests/               pytest: E1, E3, kiểm tra dữ liệu, phễu, bộ sinh
 scripts/             wait_ready, stream_bench, batch_bench
 data/                (bind mount) runs/, outputs/, logs/, bench/
