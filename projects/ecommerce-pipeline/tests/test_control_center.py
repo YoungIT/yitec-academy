@@ -137,5 +137,7 @@ def test_running_jobs_parses_ps():
   193 python3 /opt/spark-apps/streaming/sales_streaming.py --run-id cc-a
   250 python3 /tmp/cc-spark-apps/batch/kafka_batch_ingest.py --run-id cc-a --starting-offsets earliest
   300 bash -c spark-submit ... /opt/spark-apps/streaming/sales_streaming.py --run-id cc-b > x
-  301 python3 /opt/spark-apps/streaming/sales_streaming.py --run-id e2e1"""
-    assert commands.running_jobs(ps) == {"cc-a": {"stream", "batch"}, "e2e1": {"stream"}}
+  301 python3 /opt/spark-apps/streaming/sales_streaming.py --run-id e2e1
+  302 /opt/java/bin/java ... org.apache.spark.deploy.SparkSubmit /tmp/x/batch/kafka_batch_ingest.py --run-id cc-c --x"""
+    assert commands.running_jobs(ps) == {"cc-a": {"stream", "batch"}, "cc-b": {"stream"}, "e2e1": {"stream"},
+                                         "cc-c": {"batch"}}

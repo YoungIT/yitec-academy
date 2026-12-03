@@ -380,15 +380,22 @@ def _free_cores():
     return m["cores"] - m["coresused"]
 
 
+def _launch(argv):
+    """Chạy nền trong spark-master; đợi chút để `ps` thấy tiến trình (chặn bấm hai lần)."""
+    spark_container().exec_run(argv, detach=True)
+    time.sleep(0.5)
+    _jobs_cache["t"] = 0
+
+
 @app.post("/api/runs/{run_id}/stream/start")
 def stream_start(run_id: str):
     controllable(run_id)
-    if "stream" in collect.run_ps(spark_container()).get(run_id, ()):
-        fail(run_id, "Streaming", "Streaming của lần chạy này đang chạy", 409)
-    if _free_cores() < commands.STREAM_CORES:
-        fail(run_id, "Streaming", f"Cụm Spark không còn đủ {commands.STREAM_CORES} lõi trống", 409)
-    spark_container().exec_run(commands.build("stream_start", run_id), detach=True)
-    _jobs_cache["t"] = 0
+    with locks[run_id]:
+        if "stream" in collect.run_ps(spark_container()).get(run_id, ()):
+            fail(run_id, "Streaming", "Streaming của lần chạy này đang chạy", 409)
+        if _free_cores() < commands.STREAM_CORES:
+            fail(run_id, "Streaming", f"Cụm Spark không còn đủ {commands.STREAM_CORES} lõi trống", 409)
+        _launch(commands.build("stream_start", run_id))
     return log(run_id, "Streaming: khởi động",
                f"spark-submit sales_streaming.py ({commands.STREAM_CORES} lõi), log data/logs/stream-{run_id}.log")
 
@@ -411,18 +418,18 @@ class BatchRange(BaseModel):
 @app.post("/api/runs/{run_id}/batch/start")
 def batch_start(run_id: str, body: BatchRange):
     controllable(run_id)
-    jobs = collect.run_ps(spark_container()).get(run_id, ())
-    if "batch" in jobs:
-        fail(run_id, "Batch", "Job batch của lần chạy này đang chạy", 409)
-    if _free_cores() < commands.BATCH_CORES:
-        fail(run_id, "Batch", f"Cụm Spark không còn đủ {commands.BATCH_CORES} lõi trống", 409)
     try:
         argv = commands.build("batch_start", run_id, SPARK_APPS_DIR, sources.TOPIC_PREFIX,
                               body.starting, body.ending)
     except commands.CommandError as e:
         fail(run_id, "Batch", str(e))
-    spark_container().exec_run(argv, detach=True)
-    _jobs_cache["t"] = 0
+    with locks[run_id]:
+        jobs = collect.run_ps(spark_container()).get(run_id, ())
+        if "batch" in jobs:
+            fail(run_id, "Batch", "Job batch của lần chạy này đang chạy", 409)
+        if _free_cores() < commands.BATCH_CORES:
+            fail(run_id, "Batch", f"Cụm Spark không còn đủ {commands.BATCH_CORES} lõi trống", 409)
+        _launch(argv)
     rng = "earliest → latest" if body.starting is None and body.ending is None else \
         f"{body.starting or 'earliest'} → {body.ending or 'latest'}"
     msg = f"spark-submit kafka_batch_ingest.py, offset {rng}"

@@ -190,7 +190,7 @@ const TABS = [["gen", "Bộ sinh JSON", GeneratorTab], ["special", "Sự kiện 
   ["custom", "JSON tùy chỉnh", CustomTab], ["db", "Nguồn DB", DbTab]];
 
 export function SourcePanel(props) {
-  const [tab, setTab] = useState("gen");
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("tab") || "gen");
   const Tab = TABS.find((t) => t[0] === tab)[2];
   return (
     <section className="card">

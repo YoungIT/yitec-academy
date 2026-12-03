@@ -67,11 +67,11 @@ PS = ["ps", "-eo", "pid,args"]
 
 
 def running_jobs(ps_output):
-    """Từ output `ps -eo pid,args` -> {run_id: set('stream'|'batch')}, chỉ tính tiến trình driver Python."""
+    """Từ output `ps -eo pid,args` -> {run_id: set('stream'|'batch')}.
+    Tính mọi tiến trình của job (bash -c, JVM spark-submit, driver Python) để không lỡ lúc job vừa khởi động."""
     out = {}
     for line in ps_output.splitlines():
-        m = re.match(r"\s*\d+\s+python3 \S+/(streaming/sales_streaming|batch/kafka_batch_ingest)\.py "
-                     r"--run-id (\S+)", line)
+        m = re.search(r"/(streaming/sales_streaming|batch/kafka_batch_ingest)\.py --run-id ([A-Za-z0-9_-]+)", line)
         if m:
             out.setdefault(m.group(2), set()).add("stream" if m.group(1).startswith("streaming") else "batch")
     return out

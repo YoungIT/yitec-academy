@@ -93,7 +93,7 @@ export default function PipelineMap({ s }) {
     hdfs: pg.rows_rate, quar: pg.invalid_rate, pg: pg.inserted_rate,
   };
   const [paths, dots] = useParticles(rates);
-  const lastBatch = pg.batches?.length ? pg.batches[pg.batches.length - 1] : null;
+  const lastBatch = [...(pg.batches || [])].reverse().find((b) => b.n_rows > 0);
 
   return (
     <section className="card map">
