@@ -75,16 +75,16 @@ function Opening() {
  return <div className="cover-layout"><h1>From Raw Data to Value</h1><p className="lead">The yitech Big Data pipeline: how one raw log line becomes a dashboard, a report, or an alert.</p></div>
 }
 function DataIngestionHero() {
- return <div className="cover-layout section-hero"><div><h1>Data & Ingestion</h1><p className="lead">What data looks like, where it comes from, and how it gets collected.</p></div><img className="section-illustration" src={ingestMascots} alt="A round cream cat and a sandy lion pup with a curly orange mane carrying envelopes and log papers into a big funnel pipe"/></div>
+ return <div className="cover-layout section-hero"><div><h1>Data & Ingestion</h1><p className="lead">What data looks like, where it comes from, and how it gets collected.</p></div><img className="section-illustration" src={ingestMascots} alt="A round cream cat and a sandy lion pup with a curly orange mane, both in business suits and ties, carrying envelopes and log papers into a big funnel pipe"/></div>
 }
 function KafkaStorageHero() {
- return <div className="cover-layout section-hero"><div><h1>Kafka & Storage</h1><p className="lead">Buffer the stream, then keep raw and refined data cheaply and durably.</p></div><img className="section-illustration" src={kafkaMascots} alt="The cat puts numbered parcels on a conveyor belt while the lion pup stacks them into a small lake"/></div>
+ return <div className="cover-layout section-hero"><div><h1>Kafka & Storage</h1><p className="lead">Buffer the stream, then keep raw and refined data cheaply and durably.</p></div><img className="section-illustration" src={kafkaMascots} alt="The suited cat puts numbered parcels on a conveyor belt while the lion pup stacks them into a small lake"/></div>
 }
 function ProcessingHero() {
- return <div className="cover-layout section-hero"><div><h1>Processing & Consumption</h1><p className="lead">Turn raw events into trustworthy numbers, then put them in front of people and systems.</p></div><img className="section-illustration" src={processMascots} alt="The cat stirs a big pot while the lion pup tosses in grey pebbles that rise out as gold stars"/></div>
+ return <div className="cover-layout section-hero"><div><h1>Processing & Consumption</h1><p className="lead">Turn raw events into trustworthy numbers, then put them in front of people and systems.</p></div><img className="section-illustration" src={processMascots} alt="The suited cat stirs a big pot while the lion pup tosses in grey pebbles that rise out as gold stars"/></div>
 }
 function DemoHero() {
- return <div className="cover-layout section-hero"><div><h1>End-to-End Demo</h1><p className="lead">Detecting spikes of HTTP 5xx errors, from a Python generator to an alert.</p></div><img className="section-illustration" src={demoMascots} alt="The cat and the lion pup watch a dashboard whose error chart spikes under a flashing red alert light"/></div>
+ return <div className="cover-layout section-hero"><div><h1>End-to-End Demo</h1><p className="lead">Detecting spikes of HTTP 5xx errors, from a Python generator to an alert.</p></div><img className="section-illustration" src={demoMascots} alt="The cat and the lion pup, in business suits, watch a dashboard whose error chart spikes under a flashing red alert light"/></div>
 }
 
 // ---------- Part 1–2: Data & Ingestion ----------
