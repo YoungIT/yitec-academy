@@ -37,6 +37,8 @@ const sources = {
   medallion: ['Medallion lakehouse architecture', 'https://docs.databricks.com/aws/en/lakehouse/medallion'],
   hdfs: ['HDFS architecture', 'https://hadoop.apache.org/docs/current/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html'],
   minio: ['MinIO in maintenance mode', 'https://bizety.com/2025/12/06/minio-in-maintenance-mode-open-source-alternatives/'],
+  s3aCommitters: ['S3A committers', 'https://hadoop.apache.org/docs/stable/hadoop-aws/tools/hadoop-aws/committers.html'],
+  s3Consistency: ['Amazon S3 strong consistency', 'https://aws.amazon.com/s3/consistency/'],
   sparkCluster: ['Spark cluster mode overview', 'https://spark.apache.org/docs/latest/cluster-overview.html'],
   sparkNew: ['What’s new in Spark 4.x', 'https://answers.databricks.com/new-apache-spark'],
   streamingGuide: ['Structured Streaming guide (3.5.6)', 'https://spark.apache.org/docs/3.5.6/structured-streaming-programming-guide.html'],
@@ -171,6 +173,13 @@ function KeepRaw() {
 }
 function HdfsObjectStorage() {
  return <><div className="columns"><section className="comparison"><h2>HDFS</h2><p>A <strong>NameNode</strong> holds metadata (namespace, block locations); <strong>DataNodes</strong> store the blocks.</p><p>Files split into large blocks (“a typical block size … is 128 MB”), each commonly replicated 3 times.</p><p>Compute and storage co-located; the NameNode’s metadata limits scaling.</p><p><strong>This project:</strong> Hadoop 3.2.1, 1 NameNode + 1 DataNode, so no real second copy.</p></section><section className="comparison"><h2>Object storage: S3, MinIO</h2><p><strong>Objects</strong> (bytes + metadata) in <strong>buckets</strong>, addressed by key over HTTP APIs.</p><p>Practically unlimited scale; storage decoupled from compute.</p><p>The <strong>S3 API</strong> is the de facto standard that Spark, Iceberg, and Delta all speak.</p><p>Today: the default for cloud data lakes and lakehouses.</p></section></div><p className="takeaway">We use HDFS because the brief asks for it. New lakes usually pick S3-compatible storage; self-hosted MinIO is no longer a default choice.</p><Note>MinIO’s open-source Community Edition entered maintenance mode on December 3, 2025 (README commit); on February 12, 2026 the README said “THIS REPOSITORY IS NO LONGER MAINTAINED,” and the repository was archived on April 25, 2026 (some sources say February 13). These dates come from secondary sources. For new production, evaluate Ceph, Garage, SeaweedFS, a cloud S3 service, or a commercial MinIO license.</Note></>
+}
+
+// Strength (+), weakness (−) or mixed (±): the symbol carries the meaning, colour only reinforces it
+const marks={'+':'pro','−':'con','±':'mixed'}
+const marked=cell=><><span className={`mark ${marks[cell[0]]}`}>{cell[0]}</span>{cell.slice(2)}</>
+function HdfsObjectStorageTradeoffs() {
+ return <><Table className="pair storage-tradeoffs" head={['','HDFS','Object storage (S3-compatible)']} rows={[['Scaling','− The NameNode keeps all metadata in RAM; millions of small files hurt','+ Practically unlimited; no single metadata server'],['Compute vs storage','− Coupled: more disk means more servers','+ Decoupled: scale Spark and storage separately'],['Cost and operations','− Servers run 24/7; you operate NameNode HA, DataNodes and disks','+ Pay per GB stored; managed for you in the cloud'],['Commits and checkpoints','+ Atomic rename: Spark file commits and streaming checkpoints are cheap','− Rename is copy + delete: needs S3A committers; checkpoints are slower'],['Latency and small files','+ Low per-operation latency; cheap appends','− Every call is an HTTP request; listings are slower'],['Durability','± Usually 3 replicas on your own nodes (only 1 in this project)','+ Very high durability, replication handled by the provider'],['Where it runs','+ On-premise without any cloud; Spark can read local blocks','± Cloud, or self-hosted (Ceph, SeaweedFS, Garage)'],['Ecosystem','− The classic Hadoop stack','+ The S3 API is the standard for Iceberg, Delta and Trino']].map(([aspect,...cells])=>[aspect,...cells.map(marked)])}/><p className="takeaway">Object storage wins on scale, cost and ecosystem; HDFS wins on cheap atomic commits and on-premise simplicity. That is why streaming checkpoints on S3 need extra care.</p><Note>Amazon S3 has been strongly consistent for reads after writes and listings since December 2020, so the old eventual-consistency caveat no longer applies; the missing piece is an atomic rename, which the S3A committers work around. In this project the brief requires HDFS; moving to object storage would mean s3a:// paths, the hadoop-aws library, an S3A committer, and a self-hosted store such as SeaweedFS or Garage (not MinIO Community Edition, now unmaintained).</Note></>
 }
 
 // ---------- Part 5–6: Processing & Consumption ----------
@@ -326,6 +335,7 @@ const slides = [
  { title: 'Bronze, silver, gold', section: 'Kafka & Storage', tone: 'technique', component: Medallion, refs: ['medallion'] },
  { title: 'Keep the raw data', section: 'Kafka & Storage', tone: 'practice', component: KeepRaw, refs: ['medallionAnswers', 'kafkaRetention'] },
  { title: 'HDFS or object storage?', section: 'Kafka & Storage', tone: 'technique', component: HdfsObjectStorage, refs: ['hdfs', 'minio'] },
+ { title: 'HDFS vs object storage: trade-offs', section: 'Kafka & Storage', tone: 'technique', component: HdfsObjectStorageTradeoffs, refs: ['hdfs', 's3aCommitters', 's3Consistency'] },
  { title: 'Processing & Consumption', component: ProcessingHero, hero: true, refs: [] },
  { title: 'From raw to query-ready: ETL or ELT', section: 'Processing & Consumption', tone: 'technique', component: Refine, refs: [] },
  { title: 'Batch or stream processing?', section: 'Processing & Consumption', tone: 'technique', component: BatchStreamProcessing, refs: ['streamingGuide'] },
