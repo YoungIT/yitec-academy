@@ -168,7 +168,9 @@ def list_runs():
         return {"runs": sorted(runs.values(), key=lambda r: r["run_id"]), "pg_error": str(e)[:200]}
     for r in runs.values():
         r["controllable"] = bool(commands.RUN_ID_RE.match(r["run_id"])) and r["prepared"]
-    return {"runs": sorted(runs.values(), key=lambda r: (not r["controllable"], r["run_id"]))}
+    # lần chạy điều khiển được trước, trong mỗi nhóm lần cập nhật gần nhất trước
+    ordered = sorted(runs.values(), key=lambda r: r.get("last_update") or "", reverse=True)
+    return {"runs": sorted(ordered, key=lambda r: not r["controllable"])}
 
 
 @app.post("/api/runs")

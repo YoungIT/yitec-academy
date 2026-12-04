@@ -93,7 +93,9 @@ export default function App() {
     try {
       const d = await api("/api/runs");
       setRuns(d.runs);
-      if (!runId && d.runs.length) setRunId(d.runs[0].run_id);
+      // lần chạy nhớ từ trước (localStorage/URL) có thể đã bị xóa: chuyển sang lần chạy đầu danh sách
+      // (cc- cập nhật gần nhất); effect bên dưới ghi đè localStorage
+      setRunId((cur) => (d.runs.some((r) => r.run_id === cur) ? cur : d.runs[0]?.run_id ?? null));
     } catch { /* backend chưa sẵn sàng */ }
   };
   useEffect(() => { reload(); const t = setInterval(reload, 30000); return () => clearInterval(t); }, []);
@@ -101,6 +103,7 @@ export default function App() {
 
   const run = runs.find((r) => r.run_id === runId);
   const canControl = !!run?.controllable;
+  const latestCc = runs.find((r) => r.controllable);
 
   return (
     <div className="app">
@@ -109,10 +112,12 @@ export default function App() {
         <Health s={s} live={live} />
       </header>
       <RunBar runs={runs} runId={runId} setRunId={setRunId} reload={reload} canControl={canControl} s={s} />
+      {run && !canControl && <p className="note viewonly">
+        Lần chạy này chỉ xem (không phải cc-…). Chọn một lần chạy cc- hoặc tạo mới để điều khiển.
+        {latestCc && <button className="primary" onClick={() => setRunId(latestCc.run_id)}>Chuyển sang {latestCc.run_id}</button>}</p>}
       {!runId ? <p className="empty">Chưa có lần chạy nào. Tạo một lần chạy mới (tiền tố cc-) ở trên.</p> : (
         <div className="layout">
           <aside>
-            {!canControl && <p className="note">Chỉ xem: Control Center chỉ điều khiển lần chạy có tiền tố <code>cc-</code>.</p>}
             <SourcePanel s={s} runId={runId} disabled={!canControl} />
             <ProcessingPanel s={s} runId={runId} disabled={!canControl} />
           </aside>

@@ -48,6 +48,7 @@ main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .hint { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
 .note { background: #fef6e7; border: 1px solid #f3dca8; padding: 8px; border-radius: 8px; margin: 0; }
+.note.viewonly { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; font-weight: 500; }
 .empty { color: var(--muted); }
 .err { color: var(--red); font-size: 12px; margin-top: 6px; }
 .okmsg { color: #065f46; font-size: 12px; margin-top: 6px; }
