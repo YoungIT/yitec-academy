@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/ibm-plex-sans/400.css'
@@ -43,6 +43,8 @@ const sources = {
   sparkKafka: ['Spark 3.5.6 + Kafka integration', 'https://spark.apache.org/docs/3.5.6/structured-streaming-kafka-integration.html'],
   fpGrowth: ['FP-Growth in Spark MLlib (3.5.6)', 'https://spark.apache.org/docs/3.5.6/ml-frequent-pattern-mining.html'],
   connectorVersions: ['Kafka to Spark integration', 'https://markaicode.com/integrate/kafka-with-apache-spark/'],
+  rabbitTutorials: ['RabbitMQ tutorials', 'https://www.rabbitmq.com/tutorials'],
+  kip932: ['KIP-932: Queues for Kafka', 'https://cwiki.apache.org/confluence/display/KAFKA/KIP-932%3A+Queues+for+Kafka'],
 }
 // Light syntax tint: odd split() parts are strings, comments, standalone numbers, or line-leading `key:`
 const tokens=/("(?:[^"\\\n]|\\.)*"|'[^'\n]*'|#.*|^[ \t-]*[A-Za-z_][\w.]*(?=:)|(?<![\w.-]|\d:)\d+(?:\.\d+)?(?![\w:-]))/gm
@@ -156,6 +158,61 @@ function KeyOffsetRetention() {
 }
 function DeleteOnRead() {
  return <FlipCard question="Does Kafka delete a message once it is read?"><p className="lead">No. Reading only moves the reader’s offset. Retention decides when old data goes.</p><div className="columns"><section className="comparison"><h2>What reading does</h2><p>Spark pulls events and records the offsets it finished in <strong>its checkpoint</strong> on HDFS.</p><p>The <code>invalid</code> query reads the same events independently, with its own checkpoint.</p><p>Restart the job with the same checkpoint and it resumes from the next offset.</p></section><section className="comparison"><h2>What removes data</h2><p>The topic’s <strong>retention</strong>: time (default 168 hours, 7 days) or size.</p><p>Kafka deletes <strong>whole log segments</strong>, not individual messages.</p><p>Or <strong>compaction</strong>: keep only the latest value per key.</p></section></div><p className="takeaway">Kafka makes replay possible; idempotent sinks make it safe. Restarting Spark and resending all of run e2e1 left revenue unchanged.</p></FlipCard>
+}
+function BrokerVsQueue() {
+ return <><p>A <strong>message broker</strong> is middleware that receives, stores and delivers messages between producers and consumers (Kafka, RabbitMQ, Pulsar). A <strong>message queue</strong> is one delivery model it can offer: each message goes to one consumer and is removed once acknowledged. Kafka is a broker built on a <strong>log</strong>, not a classic queue.</p><Table className="pair storage" head={['','Message queue (RabbitMQ queue, Amazon SQS)','Kafka log']} rows={[['Who gets it','One consumer among competing consumers','Every group gets every message; inside a group, partitions are split'],['After it is read','Deleted once acknowledged','Kept until retention expires (7 days by default)'],['Replay','Not possible once acknowledged','Rewind the offset and reread'],['Ordering','FIFO, loosened by competing consumers and redelivery','Guaranteed within a partition (same key → same partition)'],['Progress','The broker, per message (acks)','The consumer group, as an offset per partition'],['Routing','Rich: exchanges and routing keys, priorities, delays in RabbitMQ','Topic + partition by key'],['Best for','Jobs to do once: send this email, resize this image','Facts many systems read: order placed → inventory, guard, analytics']]}/><p className="takeaway">A queue for jobs to do once, a log for events many systems need: that is why our shop events go to Kafka: Spark’s <code>clean</code> and <code>invalid</code> queries and the batch re-read all read the same <code>ecommerce-events.e2e1</code> topic.</p><Note>“Message queue” is often used loosely for any broker, including Kafka; the distinction here is about the delivery model. Recent Kafka versions add share groups (KIP-932, “Queues for Kafka”), with queue-style acknowledgement per message; check your version’s release notes for its status. RabbitMQ also offers streams, a log-like structure. This comparison is general knowledge, not from the seminar notes.</Note></>
+}
+function EcommerceOrders() {
+ return <><p className="lead">A minimal version of the Kafka hop in our sales pipeline: every order must update stock, be checked, and reach email and analytics within seconds, and flash sales multiply the traffic.</p><Chain nodes={[['Storefront','Web and app orders'],['orders','Topic, key = customer_id, 3 partitions','teal'],['order-guard','Rules per customer: big order, bot speed','model'],['order-alerts','Topic','teal'],['Notifier','“Your order is on hold for a quick review”','output']]}/><h2>The same topic also feeds other consumer groups</h2><div className="tool-tags"><span><code>inventory</code>: stock per product</span><span><code>analytics</code>: dashboards</span><span><code>lake-archiver</code>: raw history</span></div><p className="takeaway">An order is published once; each system reads it independently, at its own pace.</p><Note>The shop, products, prices and customers in the demo are made up; customer IDs are synthetic tokens such as cust-0042. In many real shops payment is authorised synchronously at checkout; an event stream like this one then feeds stock, emails, review queues and analytics. That is general industry practice, not from the seminar notes. The demo runs its own Kafka 4.4 broker in KRaft mode, the line from the Inside Kafka slide, and its readers are real consumer groups that commit offsets to Kafka; in the sales pipeline Spark keeps offsets in its checkpoints instead.</Note></>
+}
+const demoApi='/api/kafka-demo'
+const demoActions=[['start','Start demo'],['scenario/flash-sale','Flash sale'],['scenario/bot','Bot orders'],['scenario/big','Big order'],['guard/add','Add guard'],['guard/stop','Stop guard'],['inventory/replay','Replay inventory'],['stop','Stop demo']]
+const demoPanels=[['producer','Storefront · producer.py'],['guard','Order guards'],['notifier','Notifier · order-alerts'],['inventory','Inventory · group inventory']]
+function demoLineClass(source,text) {
+ if(source==='system')return 'sys'
+ if(/^(ALERT|SOLD OUT|LOW STOCK)/.test(text))return 'alert'
+ if(text.startsWith('Email to'))return 'email'
+ if(text.startsWith('***'))return 'assign'
+ if(text.startsWith('[')||text.startsWith('---'))return 'sys'
+ return /\bok$/.test(text)?'quiet':''
+}
+function DemoPanel({name,label,lines,children}) {
+ const ref=useRef(null)
+ useEffect(()=>{const el=ref.current;if(el)el.scrollTop=el.scrollHeight},[lines])
+ return <section className={`demo-panel ${name}`}><h2>{label}{children}</h2><pre ref={ref}>{lines.map(([key,source,text])=><div key={key} className={demoLineClass(source,text)}>{source.startsWith('guard-')&&<span className="tag">g{source.slice(6)}</span>}{text}</div>)}</pre></section>
+}
+function LiveDemo() {
+ const [api,setApi]=useState(null), [status,setStatus]=useState({state:'stopped',busy:false,guards:[]}), [panels,setPanels]=useState({producer:[],guard:[],notifier:[],inventory:[]}), [parts,setParts]=useState({}), [message,setMessage]=useState('')
+ useEffect(()=>{
+  let source, key=0, closed=false
+  fetch(`${demoApi}/status`).then(r=>r.json()).then(()=>{
+   if(closed)return
+   setApi(true)
+   source=new EventSource(`${demoApi}/events`)
+   source.onmessage=e=>{
+    const data=JSON.parse(e.data)
+    if(data.status)return setStatus(data.status)
+    if(data.reset){setPanels({producer:[],guard:[],notifier:[],inventory:[]});setParts({});return}
+    const {source:from,text}=data, panel=from.startsWith('guard')?'guard':from==='system'?'producer':from
+    if(from==='system')setMessage(text)
+    const assigned=text.match(/^\*\*\* (assigned|revoked) partitions (\[.*\])/)
+    if(from.startsWith('guard')&&(assigned||text.startsWith('order-guard running')))setParts(p=>({...p,[from]:assigned?.[1]==='assigned'?assigned[2]:assigned?'[]':undefined}))
+    if(!panels[panel])return
+    key++
+    setPanels(p=>({...p,[panel]:[...p[panel].slice(-199),[key,from,text]]}))
+   }
+  }).catch(()=>!closed&&setApi(false))
+  return()=>{closed=true;source?.close()}
+ },[])
+ function act(e,path) { if(e.detail)e.currentTarget.blur();setStatus(s=>({...s,busy:true}));fetch(`${demoApi}/${path}`,{method:'POST'}).then(r=>r.ok||fetch(`${demoApi}/status`).then(r=>r.json()).then(setStatus)) }
+ if(api===false)return <><p className="lead">The live demo runs only from <code>pnpm dev</code> on the presenter’s machine, with Docker Desktop and Python installed.</p><p>To run it by hand, follow the run sheet in <code>lectures/02-big-data-pipeline/demo/kafka-ecommerce/README.md</code>.</p></>
+ const {state,busy,guards}=status, running=state==='running'&&!busy
+ const enabled={start:state==='stopped'&&!busy,stop:state!=='stopped'&&!busy,'guard/stop':running&&guards.length>0}
+ return <div className="live-demo">
+  <div className="demo-bar"><div className="controls">{demoActions.map(([path,label])=><button key={path} disabled={!api||!(enabled[path]??running)} onClick={e=>act(e,path)}>{label}</button>)}</div><p className="demo-status"><strong className={state}>{busy&&state==='running'?'working':state}</strong> {message}</p></div>
+  <div className="demo-panels">{demoPanels.map(([name,label])=><DemoPanel key={name} name={name} label={label} lines={panels[name]}>{name==='guard'&&<span className="parts">{guards.length?guards.map(g=><code key={g}>g{g.slice(6)} {parts[g]??'…'}</code>):state==='running'&&<code className="down">no guard running</code>}</span>}</DemoPanel>)}</div>
+  <Note>A minimal version of the Kafka hop in our sales pipeline: one storefront producer, one <code>orders</code> topic with 3 partitions, and consumer groups instead of Spark queries, so partitions, keys, offsets and rebalancing can be watched live. Start demo: Docker check, venv on first run, Kafka up, topics, then one order guard, inventory, the notifier and normal traffic (about 1 order per second). Point at the storefront’s <code>p1 off 3 cust-0007</code>: a customer always lands on the same partition. The guard shows <code>g1 [0, 1, 2]</code>: one guard owns all 3 partitions. Flash sale: 35 orders from 35 customers in about 3 s, 25 of them Limited Sneakers (stock 20); Kafka absorbs the spike, and inventory prints LOW STOCK then SOLD OUT. Bot orders: cust-0042 orders the sneakers 8 times in 2 s; the guard prints ALERT velocity and the notifier emails the customer. Big order: 40 Office Chairs for cust-0003, 7,560 USD; ALERT big_order and an email. Add guard: the partitions split, e.g. g1 [0, 1] and g2 [2]; at most 3 busy guards for 3 partitions. Stop guard: it leaves the group cleanly and the other takes [0, 1, 2] back within seconds. Service down: stop every guard, click Big order, wait, then Add guard; it resumes from its committed offset and raises the alert late. Replay inventory: restarts it with --from-beginning; it rebuilds stock from the order history (SOLD OUT prints again) and the table after 10 s counts every retained order. Stop demo stops everything and runs docker compose down. Kafka UI (Consumers page): localhost:8080 (the sales pipeline’s UI is on 26088). Afterwards, back to the sales pipeline: the same ideas carry over to <code>ecommerce-events.&lt;run&gt;</code>.</Note>
+ </div>
 }
 function StorageCompare() {
  return <><Table className="storage" head={['','Operational database','Data warehouse','Data lake','Lakehouse']} rows={[['Purpose','Run the application: insert and update single rows','Analyse history across the business','Keep everything in its original format','Warehouse features directly on lake files'],['Data','Current state','Cleaned, structured, historical','Raw, all types','All types, with table semantics'],['Schema','Normalised for consistency','Schema-on-write; star/snowflake','Schema-on-read','Enforced on tables, flexible underneath'],['Typical use','“Insert order #123”','“Revenue by region by month for 3 years”','Data engineers, data scientists','Both analysts and engineers'],['Examples','PostgreSQL, MySQL, Oracle','Redshift, BigQuery, Snowflake, Synapse','S3 / HDFS + files','Delta Lake, Iceberg, Hudi on S3'],['In this project','PostgreSQL 16 as the dashboard’s serving store','None: PostgreSQL plays the serving role','Parquet on HDFS','Not yet: the production next step']]}/><p className="takeaway">Lakehouse: an open table format on lake files adds ACID transactions, schema evolution, time travel, updates and deletes.</p><Note>2025–2026: the Apache Iceberg v3 spec adds deletion vectors, a variant type, row lineage, geospatial types and nanosecond timestamps. Delta Lake 4.0 shipped alongside Spark 4.0, and Delta’s UniForm lets one table be read as both Delta and Iceberg. The formats are converging, so the choice is becoming less of a lock-in decision. Risks: a lake without governance becomes a “data swamp”; a warehouse is rigid and costly for raw or unstructured data.</Note></>
@@ -321,6 +378,9 @@ const slides = [
  { title: 'Inside Kafka: producers, partitions, readers', section: 'Kafka & Storage', tone: 'technique', component: KafkaArchitecture, refs: ['kafkaIntro', 'kafkaUpgrade', 'kraft', 'sparkKafka'] },
  { title: 'Key, offset, retention', section: 'Kafka & Storage', tone: 'technique', component: KeyOffsetRetention, refs: ['kafkaIntro', 'offsets', 'kafkaRetention'] },
  { title: 'Reading does not delete', section: 'Kafka & Storage', tone: 'technique', component: DeleteOnRead, refs: ['kafkaIntro', 'retentionPolicy'] },
+ { title: 'Message broker vs message queue', section: 'Kafka & Storage', tone: 'technique', component: BrokerVsQueue, refs: ['kafkaIntro', 'rabbitTutorials', 'kip932'] },
+ { title: 'Live demo: one orders topic, many readers', section: 'Kafka & Storage', tone: 'practice', component: EcommerceOrders, refs: [] },
+ { title: 'Live demo', section: 'Kafka & Storage', tone: 'practice', component: LiveDemo, refs: [] },
  { title: 'Database, warehouse, lake, lakehouse', section: 'Kafka & Storage', tone: 'technique', component: StorageCompare, refs: ['lakeVsWarehouse', 'lakehouse', 'convergence'] },
  { title: 'A lake is not a big database', section: 'Kafka & Storage', tone: 'technique', component: LakeVsDatabase, refs: ['lakeVsWarehouse', 'schemaOnRead'] },
  { title: 'Bronze, silver, gold', section: 'Kafka & Storage', tone: 'technique', component: Medallion, refs: ['medallion'] },
