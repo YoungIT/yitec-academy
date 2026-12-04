@@ -234,6 +234,9 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .spark-role-flow .pipeline { margin: 0 0 1rem }
 .spark-role-flow .icon { display: none }
 .spark-role p, .kafka-read p { font-size: .9rem; line-height: 1.38; margin: .35rem 0 }
+.spark-write .pipeline { margin: 0 0 .5rem }
+.spark-write .node:last-child { flex: 2.2 }
+.spark-write > p { font-size: .9rem; margin: 0 0 .9rem }
 .toolboxes .highlight { border-top-color: var(--highlight) }
 .toolboxes .tool-tags { margin-top: .6rem }
 .toolboxes .tool-tags span { padding: .2rem .55rem; font-size: .82rem }
