@@ -230,6 +230,10 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .toolboxes.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8rem }
 .toolboxes.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; margin: .4rem 0 1rem }
 .toolboxes.four p { font-size: .9rem }
+.spark-role { gap: 1.2rem; margin: .2rem 0 .5rem }
+.spark-role-flow .pipeline { margin: 0 0 1rem }
+.spark-role-flow .icon { display: none }
+.spark-role p { font-size: .9rem; line-height: 1.38; margin: .35rem 0 }
 .toolboxes .highlight { border-top-color: var(--highlight) }
 .toolboxes .tool-tags { margin-top: .6rem }
 .toolboxes .tool-tags span { padding: .2rem .55rem; font-size: .82rem }
