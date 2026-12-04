@@ -101,8 +101,10 @@ Control Center chỉ **điều khiển** các lần chạy do nó tạo (tiền 
 | **Xử lý: Batch** | Chạy `spark-apps/batch/kafka_batch_ingest.py` (như `make kafka-batch`): mặc định đọc toàn bộ topic, khoảng offset theo partition nằm trong “Tuỳ chọn”; cùng transform và cùng đường ghi HDFS/PostgreSQL với streaming. Chạy lại không nhân đôi doanh thu (`ON CONFLICT`, `sales_minute` chỉ cộng dòng mới). Batch không dùng watermark nên sự kiện muộn vẫn được tính |
 
 Mặc định chỉ hiện thanh trên cùng, nguồn dữ liệu, xử lý, bản đồ và Kafka; các khối chi tiết còn lại thu gọn, bấm để mở.
-Các khối quan sát: Kafka (20 offset cuối từng partition vẽ như log, vị trí của Spark đọc từ checkpoint `offsets/` trên HDFS
-qua WebHDFS, lag, tốc độ, nút xem 5 bản ghi cuối mỗi partition), Spark (worker/lõi, ứng dụng, job/stage qua REST 4040+), dòng thời gian
+Các khối quan sát: Kafka (mỗi partition: thanh tỉ lệ cả log gồm phần đã xoá do retention, đã xử lý, chờ, vị trí
+“ghi tiếp tại” và chỗ trống phía sau; khoảng offset ghi dạng bao gồm hai đầu kèm số bản ghi; 15 offset cuối + 5 ô trống phóng to;
+vị trí của Spark đọc từ checkpoint `offsets/` trên HDFS qua WebHDFS; `retention.ms` của topic; con số nào đổi giữa hai lần
+làm mới thì hiện ▲/▼ kèm mức chênh; nút xem 5 bản ghi cuối mỗi partition), Spark (worker/lõi, ứng dụng, job/stage qua REST 4040+), dòng thời gian
 micro-batch từ `pipeline_batches`, HDFS (tệp/dung lượng của Parquet sạch, vùng cách ly, phân vùng), PostgreSQL (số dòng
 từng bảng, chỉ số dùng chính `dashboard/queries.py`), `invalid_counts` theo lý do và nhật ký thao tác.
 

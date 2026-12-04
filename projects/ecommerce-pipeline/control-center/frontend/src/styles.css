@@ -120,14 +120,47 @@ table { border-collapse: collapse; width: 100%; }
   border: 1px solid #e5c4c4; border-radius: 3px; overflow: hidden; }
 .part-done { height: 100%; background: var(--blue); }
 
-/* ---- Kafka log ---- */
-.plog { margin: 6px 0; }
-.plog-head { display: flex; gap: 14px; font-size: 12px; flex-wrap: wrap; }
-.plog-svg { width: 100%; max-width: 560px; height: 30px; display: block; }
-.cell.done { fill: var(--blue); }
-.cell.batch { fill: #f59e0b; }
-.cell.pending { fill: #fff; stroke: var(--red); stroke-width: 1; }
-.cursor { stroke: var(--ink); stroke-width: 1.5; }
+/* ---- Kafka log: thanh tỉ lệ cả log + dải phóng to các offset cuối ---- */
+.plog { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-items: center; margin: 10px 0 8px; font-size: 12px; }
+.pbar-wrap { display: flex; align-items: center; min-width: 0; }
+.pbar { position: relative; flex: 1; height: 14px; border-radius: 3px 0 0 3px; overflow: hidden; background: #f0f2f6; }
+.seg { position: absolute; top: 0; height: 100%; transition: left .6s, width .6s; }
+.seg.deleted { background: #c5cbd8; }
+.seg.done { background: var(--green); }
+.seg.wait { background: #f87171; }
+.seg.batch { top: 9px; height: 5px; background: #f59e0b; }
+.pend { width: 2px; height: 20px; background: var(--ink); }
+.pfree { width: 46px; height: 14px; border: 1px dashed #b6bfcd; border-left: none; border-radius: 0 3px 3px 0; font-size: 9px; color: var(--muted);
+  display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(135deg, transparent, transparent 3px, #eef1f6 3px, #eef1f6 5px); }
+.pcap { color: var(--muted); white-space: nowrap; overflow: visible; }
+.pcap b { color: var(--ink); font-weight: 600; }
+.zoom { display: flex; gap: 2px; }
+.zc { width: 8px; height: 14px; border-radius: 2px; border: 1px solid transparent; transition: background-color .5s, border-color .5s; animation: zc-in .5s; }
+.zc.done { background: var(--green); }
+.zc.batch { background: #f59e0b; }
+.zc.pending { background: #fff; border-color: var(--red); }
+.zc.free { border: 1px dashed #b6bfcd; animation: none; }
+.zc:not(.free) + .zc.free { position: relative; margin-left: 6px; }
+.zc:not(.free) + .zc.free::before { content: ""; position: absolute; left: -6px; top: -4px; width: 2px; height: 20px; background: var(--ink); }
+@keyframes zc-in { from { transform: scaleY(.3); opacity: .3; } }
+.zoom-label { text-align: right; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .seg, .zc { transition: none; animation: none; } }
+/* ---- Delta: ▲/▼ nổi lên cạnh con số vừa đổi (Delta.jsx) ---- */
+.delta-anchor { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: baseline; }
+.delta { position: absolute; left: 3px; bottom: .85em; z-index: 2; white-space: nowrap; pointer-events: none;
+  font-size: 10.5px; font-weight: 700; line-height: 1.3; padding: 0 4px; border-radius: 4px;
+  animation: delta-pop 2s ease-out forwards; }
+.delta.up { color: #047857; background: #dcf5ea; }
+.delta.down { color: #b91c1c; background: #fde2e2; }
+@keyframes delta-pop {
+  0% { opacity: 0; transform: translateY(4px) scale(.8); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+@media (prefers-reduced-motion: reduce) { .delta { animation: none; } }
+
 .msgs { font-size: 12px; margin-top: 6px; }
 .msgs th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line); }
 .msgs td { padding: 2px 4px; border-bottom: 1px solid #f0f2f6; }
@@ -148,7 +181,8 @@ table { border-collapse: collapse; width: 100%; }
 .axis { stroke: #c5cbd8; }
 .legend { font-size: 11px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .sw { width: 10px; height: 10px; display: inline-block; border-radius: 2px; }
-.sw.k-done { background: var(--blue); } .sw.k-batch { background: #f59e0b; } .sw.k-pending { background: #fff; border: 1px solid var(--red); }
+.sw.k-done { background: var(--green); } .sw.k-batch { background: #f59e0b; } .sw.k-pending { background: #fff; border: 1px solid var(--red); }
+.sw.k-free { background: #fff; border: 1px dashed #b6bfcd; }
 .sw.new { background: var(--green); } .sw.stream { background: #c7d2fe; } .sw.batch { background: #fcd9a8; }
 
 /* ---- PostgreSQL ---- */

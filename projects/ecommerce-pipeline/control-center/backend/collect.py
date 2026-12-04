@@ -38,6 +38,8 @@ class Kafka:
         self.prefix = topic_prefix
         self.lock = threading.Lock()
         self.c = None
+        self.admin = None
+        self.retention = {}   # topic -> (thời điểm đọc, retention.ms hoặc None)
 
     def _consumer(self):
         from confluent_kafka import Consumer
@@ -58,7 +60,24 @@ class Kafka:
             for p in sorted(md.partitions):
                 lo, hi = c.get_watermark_offsets(TopicPartition(topic, p), timeout=TIMEOUT)
                 parts.append({"partition": p, "start": lo, "end": hi})
-        return {"topic": topic, "exists": True, "partitions": parts}
+        return {"topic": topic, "exists": True, "partitions": parts, "retention_ms": self.retention_ms(topic)}
+
+    def retention_ms(self, topic):
+        """retention.ms của topic qua AdminClient (cache 5 phút); None nếu không đọc được."""
+        hit = self.retention.get(topic)
+        if hit and time.time() - hit[0] < 300:
+            return hit[1]
+        from confluent_kafka.admin import AdminClient, ConfigResource
+        try:
+            if self.admin is None:
+                self.admin = AdminClient({"bootstrap.servers": BOOTSTRAP})
+            fut = self.admin.describe_configs([ConfigResource("topic", topic)])
+            cfg = next(iter(fut.values())).result(timeout=TIMEOUT)
+            v = int(cfg["retention.ms"].value)
+        except Exception:
+            v = None
+        self.retention[topic] = (time.time(), v)
+        return v
 
     def tail(self, run_id, n):
         """N bản ghi cuối của mỗi partition (consumer tạm, không commit offset)."""

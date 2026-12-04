@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, bytes, num, rate, REASONS, time, vnd } from "./lib.js";
+import Delta from "./Delta.jsx";
 
 const Unavailable = ({ b }) => <div className="unavail" title={b?.error}>Không truy cập được{b?.error ? `: ${b.error}` : ""}</div>;
 const Waiting = () => <div className="unavail">Đang tải…</div>;
@@ -14,33 +15,56 @@ function block(b, render) {
 const Fold = ({ title, children }) => (
   <details className="card fold"><summary><h2>{title}</h2></summary>{children}</details>);
 
-// ---------------------------------------------------------------- Kafka: 3 partition vẽ như log
-const CELLS = 20;
+// ---------------------------------------------------------------- Kafka: mỗi partition là một log chỉ ghi thêm
+const ZOOM = 15, FREE = 5;   // ô phóng to: 15 offset cuối đang chiếm + 5 chỗ trống sau end
+const pct = (v, total) => `${total ? (v / total) * 100 : 0}%`;
 
-function PartitionLog({ p, batch }) {
-  const cls = (o) => (p.consumer !== null && p.consumer !== undefined && o < p.consumer ? "cell done"
-    : batch && o >= batch.from && o < batch.to ? "cell batch" : "cell pending");
-  const first = Math.max(p.start, p.end - CELLS);
+function retentionText(ms) {
+  if (ms === null || ms === undefined) return "retention 7 ngày";
+  if (ms < 0) return "retention vô hạn";
+  return ms % 86400000 === 0 ? `retention ${ms / 86400000} ngày` : `retention ${num(Math.round(ms / 3600000))} giờ`;
+}
+
+function PartitionLog({ p, batch, retentionMs }) {
+  const read = p.consumer !== null && p.consumer !== undefined;
+  const pos = read ? Math.min(Math.max(p.consumer, p.start), p.end) : p.start;   // streaming đã đọc tới đây
+  const done = pos - p.start, waiting = p.end - pos;
+  const cls = (o) => (o >= p.end ? "zc free" : read && o < p.consumer ? "zc done"
+    : batch && o >= batch.from && o < batch.to ? "zc batch" : "zc pending");
+  const first = Math.max(p.start, p.end - ZOOM);
   const cells = [];
-  for (let o = first; o < p.end; o++) cells.push(o);
-  const w = 7, gap = 1.5;
+  for (let o = first; o < p.end + FREE; o++) cells.push(o);
   return (
     <div className="plog">
-      <div className="plog-head"><b>Partition {p.partition}</b>
-        <span>offset {num(p.start)} → {num(p.end)}</span>
-        <span>Streaming: {p.consumer ?? "chưa đọc"}</span>
-        {batch && <span>Batch gần nhất: {batch.from}→{batch.to}</span>}
-        <span className={p.lag ? "bad-text" : ""}>lag {p.lag ?? "—"}</span>
-        <span>{rate(p.in_rate)}</span></div>
-      <svg viewBox={`0 0 ${CELLS * (w + gap) + 60} 26`} className="plog-svg">
-        {first > p.start && <text x={0} y={16} className="tiny">…{num(first - p.start)}</text>}
-        {cells.map((o, i) => (
-          <rect key={o} x={60 + i * (w + gap)} y={4} width={w} height={14} rx={1.5}
-                className={cls(o)}>
-            <title>offset {o}</title></rect>))}
-        {p.consumer !== null && p.consumer !== undefined && p.consumer >= first && (
-          <path d={`M${60 + (p.consumer - first) * (w + gap) - gap / 2},1 v22`} className="cursor" />)}
-      </svg>
+      <b>P{p.partition}</b>
+      <div className="pbar-wrap">
+        <div className="pbar">
+          {p.start > 0 && <div className="seg deleted" style={{ left: 0, width: pct(p.start, p.end) }} title={`đã xoá (retention): offset 0–${num(p.start - 1)}`} />}
+          <div className="seg done" style={{ left: pct(p.start, p.end), width: pct(done, p.end) }} title={`đã xử lý (streaming): ${num(done)}`} />
+          <div className="seg wait" style={{ left: pct(pos, p.end), width: pct(waiting, p.end) }} title={`chờ xử lý: ${num(waiting)}`} />
+          {batch && <div className="seg batch" style={{ left: pct(batch.from, p.end), width: pct(Math.min(batch.to, p.end) - batch.from, p.end) }}
+                         title={`batch gần nhất: ${num(batch.from)}–${num(batch.to - 1)}`} />}
+        </div>
+        <div className="pend" title={`ghi tiếp tại offset ${num(p.end)}`} />
+        <div className="pfree" title="Sau end là chỗ trống không giới hạn">trống</div>
+      </div>
+      <div className="zoom">
+        {cells.map((o) => <span key={o} className={cls(o)} title={o >= p.end ? `offset ${num(o)} (trống)` : `offset ${num(o)}`} />)}
+      </div>
+      <span />
+      <div className="pcap" title={`${retentionMs === null || retentionMs === undefined ? "Không đọc được retention.ms của topic; dùng mặc định của broker (168 giờ). " : ""}Kafka không có số ô cố định; đọc không giải phóng chỗ; chỉ retention xoá bản ghi cũ ở đầu log.`}>
+        {p.end > p.start
+          ? <><b>{num(p.start)} – {num(p.end - 1)}</b> ({num(p.end - p.start)}<Delta value={p.end - p.start} /> bản ghi)</>
+          : "trống"}
+        {" "}· đã xử lý <b>{num(done)}</b><Delta value={done} />
+        {" "}· chờ <b className={waiting ? "bad-text" : ""}>{num(waiting)}</b><Delta value={waiting} />
+        {" "}· ghi tiếp tại <b>{num(p.end)}</b><Delta value={p.end} />
+        {batch && <>{" "}· batch gần nhất {batch.to > batch.from
+          ? <>{num(batch.from)} – {num(batch.to - 1)} ({num(batch.to - batch.from)}<Delta value={batch.to - batch.from} />)</> : "trống"}</>}
+        {" "}· {rate(p.in_rate)}<Delta value={p.in_rate} format={rate} min={0.1} />
+        {" "}· {retentionText(retentionMs)}
+      </div>
+      <small className="zoom-label">{p.end > p.start ? `${num(p.end - first)} offset cuối: ${num(first)}–${num(p.end - 1)}` : "chưa có bản ghi"}</small>
     </div>
   );
 }
@@ -69,10 +93,12 @@ export function KafkaPanel({ s, runId }) {
     <section className="card">
       <h2>Kafka <small>{s?.kafka?.topic}</small></h2>
       {block(s?.kafka, (k) => !k.exists ? <div className="unavail">Topic chưa tồn tại (chưa prepare).</div> : <>
-        <div className="legend" title={`Mỗi ô là một bản ghi (${CELLS} offset cuối); vị trí streaming lấy từ checkpoint offsets/ trên HDFS`}>
-          <span className="sw k-done" /> streaming đã đọc <span className="sw k-batch" /> batch gần nhất <span className="sw k-pending" /> chưa xử lý
-          <span>· Vào <b>{rate(k.in_rate)}</b> · Spark đọc <b>{rate(k.consumed_rate)}</b></span></div>
-        {k.partitions.map((p) => <PartitionLog key={p.partition} p={p} batch={s?.batch?.result?.kafka_ranges?.[p.partition]} />)}
+        <div className="legend" title="Vị trí streaming lấy từ checkpoint offsets/ trên HDFS; ô bên phải là các offset cuối và chỗ trống sau end">
+          <span className="sw k-done" /> đã xử lý <span className="sw k-batch" /> batch gần nhất <span className="sw k-pending" /> chờ
+          <span className="sw k-free" /> trống
+          <span>· Vào <b>{rate(k.in_rate)}</b><Delta value={k.in_rate} format={rate} min={0.1} />
+            {" "}· Spark đọc <b>{rate(k.consumed_rate)}</b><Delta value={k.consumed_rate} format={rate} min={0.1} /></span></div>
+        {k.partitions.map((p) => <PartitionLog key={p.partition} p={p} batch={s?.batch?.result?.kafka_ranges?.[p.partition]} retentionMs={k.retention_ms} />)}
       </>)}
       <Inspector runId={runId} />
     </section>
