@@ -214,8 +214,10 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .mark.pro { color: #17643F }
 .mark.con { color: #C0283B }
 .mark.mixed { color: var(--quiet) }
-.data-table.storage-tradeoffs { font-size: .88rem }
-.data-table.storage-tradeoffs th:first-child { width: 12rem }
+.data-table.storage-tradeoffs, .data-table.spark-mapreduce { font-size: .88rem }
+.data-table.storage-tradeoffs th:first-child, .data-table.spark-mapreduce th:first-child { width: 12rem }
+.data-table.spark-mapreduce { margin-bottom: .6rem; line-height: 1.25 }
+.data-table.spark-mapreduce :is(th, td) { padding-top: .2rem; padding-bottom: .2rem }
 
 /* ---------- Lecture 02 layouts ---------- */
 .chain { gap: .6rem; align-items: stretch }
@@ -361,7 +363,7 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
   .flashcard-title { font-size: 1.6rem }
   .data-table { font-size: .85rem }
   .data-table th, .data-table td { padding: .4rem .4rem }
-  .data-table.pair th:first-child, .data-table.storage th:first-child, .data-table.storage-tradeoffs th:first-child { width: auto }
+  .data-table.pair th:first-child, .data-table.storage th:first-child, .data-table.storage-tradeoffs th:first-child, .data-table.spark-mapreduce th:first-child { width: auto }
   .demo-text { margin-top: 0 }
   pre { font-size: .78rem; max-height: none }
   .code-explain pre { font-size: .72rem }
