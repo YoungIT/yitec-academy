@@ -13,7 +13,7 @@
         {
           "slug": "02-big-data-pipeline",
           "title": "From Raw Data to Value",
-          "summary": "Follow one log line from source to alert. Explore ingestion, Kafka, data lakes, Spark processing, and an HTTP 5xx spike-detection demo.",
+          "summary": "Follow one shopper’s order from click to sales dashboard. Explore ingestion, Kafka, data lakes, Spark processing, and an e-commerce sales analytics demo.",
           "status": "draft"
         }
       ]
