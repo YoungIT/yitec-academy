@@ -1,0 +1,223 @@
+import { useState } from "react";
+import { api, genStatus, kafkaTotal, num, REASONS } from "./lib.js";
+
+// Nút gọi API: hiện trạng thái bận và lỗi ngay cạnh nút
+function useAction() {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const run = async (fn) => {
+    setBusy(true); setMsg(null);
+    try { const r = await fn(); setMsg(r?.detail ? { ok: true, text: r.detail } : null); return r; }
+    catch (e) { setMsg({ ok: false, text: e.message }); }
+    finally { setBusy(false); }
+  };
+  const view = msg && <div className={msg.ok ? "okmsg" : "err"}>{msg.text}</div>;
+  return [run, busy, view];
+}
+
+// ---------------------------------------------------------------- a. Bộ sinh JSON (+ sự kiện đặc biệt)
+// [loại, nhãn, bộ đếm cần theo dõi, cách lấy giá trị bộ đếm từ ảnh chụp]
+const SPECIALS = [
+  ["valid_order", "Một đơn hợp lệ", "Đơn hợp lệ", (s) => s?.pg?.kpis?.orders],
+  ["duplicate", "Bản trùng", "Trùng bị loại", (s) => (s?.pg?.status?.spark_duplicates ?? 0) + (s?.pg?.status?.pg_duplicates ?? 0)],
+  ["late", "Sự kiện muộn hơn watermark", "Muộn bị loại", (s) => s?.pg?.status?.dropped_late],
+  ["malformed", "JSON hỏng", "malformed_json", (s) => invalidOf(s, "malformed_json")],
+  ["unknown_product", "Sản phẩm lạ (P999)", "unknown_product", (s) => invalidOf(s, "unknown_product")],
+];
+const invalidOf = (s, r) => (s?.pg?.invalid_by_reason || []).find((x) => x.reason === r)?.n ?? 0;
+
+function GeneratorTab({ s, runId, disabled }) {
+  const [total, setTotal] = useState(500);
+  const [rateV, setRateV] = useState(50);
+  const [kind, setKind] = useState(SPECIALS[0][0]);
+  const [act, busy, msg] = useAction();
+  const g = s?.generator || {};
+  const gs = genStatus(g);
+  const start = (body) => act(() => api(`/api/runs/${runId}/generator/start`, body));
+  const special = SPECIALS.find((x) => x[0] === kind);
+  return (
+    <div>
+      <p className="hint">Gửi tiếp kịch bản của dự án (có trùng, muộn, sai định dạng).</p>
+      <div className="form">
+        <label>Tổng số sự kiện <input type="number" min={0} value={total} onChange={(e) => setTotal(e.target.value)} /></label>
+        <label>Tốc độ (bản ghi/giây) <input type="number" min={0} value={rateV} onChange={(e) => setRateV(e.target.value)} /></label>
+      </div>
+      <div className="btns">
+        <button className="primary" disabled={disabled || busy || gs.on}
+                onClick={() => start({ total: Number(total), rate: Number(rateV) })}>▶ Gửi</button>
+        <button disabled={disabled || busy || !gs.on} onClick={() => act(() => api(`/api/runs/${runId}/generator/stop`, {}))}>■ Dừng</button>
+        {[1, 100].map((n) => (
+          <button key={n} disabled={disabled || busy || gs.on} onClick={() => start({ total: n, rate: 0 })}>+{n}</button>))}
+      </div>
+      <div className="btns special-row" title="Gửi đúng một trường hợp; bộ đếm đổi sau micro-batch kế tiếp (streaming phải đang chạy)">
+        <span className="hint">Đặc biệt:</span>
+        <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          {SPECIALS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
+        <button disabled={disabled || busy} onClick={() => act(() => api(`/api/runs/${runId}/special`, { kind }))}>Gửi</button>
+        <span className="counter"><small>{special[2]}</small> <b>{num(special[3](s))}</b></span>
+      </div>
+      {msg}
+      <div className="status">
+        <span className={`state ${gs.on ? "on" : "off"}`}>{gs.text}</span>
+        {gs.on && g.job.target > 0 && <> {num(g.job.sent)}/{num(g.job.target)}</>}
+        {" "}· Trong Kafka <b>{num(kafkaTotal(s?.kafka))}</b> <small>(gửi từ trang này {num(g.sent_total)})</small>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- b. JSON tùy chỉnh
+function CustomTab({ s, runId, disabled }) {
+  const [text, setText] = useState("");
+  const [lines, setLines] = useState(null);
+  const [includeInvalid, setIncludeInvalid] = useState(false);
+  const [act, busy, msg] = useAction();
+  const sample = () => {
+    const t = s?.generator?.max_event_time || new Date().toISOString();
+    const id = () => crypto.randomUUID();
+    const base = { run_id: runId, event_time: t, session_id: "S-custom-1" };
+    setText([
+      { ...base, event_id: id(), event_type: "view", product_id: "P011", status: "ok" },
+      { ...base, event_id: id(), event_type: "order", order_id: "O-custom-1", product_id: "P011", quantity: 2, unit_price: 99000, discount_amount: 0, status: "placed" },
+      { ...base, event_id: id(), event_type: "payment", order_id: "O-custom-1", payment_method: "card", status: "success" },
+      { ...base, event_id: id(), event_type: "order", order_id: "O-custom-2", product_id: "P011", quantity: -1, unit_price: 99000, status: "placed" },
+    ].map((o) => JSON.stringify(o)).join("\n"));
+    setLines(null);
+  };
+  const upload = (e) => { const f = e.target.files[0]; if (f) f.text().then((t) => { setText(t); setLines(null); }); };
+  const check = () => act(async () => { const r = await api(`/api/runs/${runId}/custom/validate`, { text }); setLines(r.lines); });
+  const send = () => act(async () => { const r = await api(`/api/runs/${runId}/custom/send`, { text, include_invalid: includeInvalid }); return r; });
+  const bad = lines?.filter((l) => l.reason).length ?? 0;
+  return (
+    <div>
+      <p className="hint">Mỗi dòng một JSON; kiểm tra theo đúng luật của Spark (transform.py).</p>
+      <textarea rows={7} value={text} onChange={(e) => { setText(e.target.value); setLines(null); }}
+                placeholder='{"event_id": "...", "run_id": "...", "event_type": "view", ...}' />
+      <div className="btns">
+        <button onClick={sample} disabled={disabled}>Chèn mẫu</button>
+        <label className="file">Tải tệp .jsonl<input type="file" accept=".json,.jsonl,.txt" onChange={upload} /></label>
+        <button onClick={check} disabled={disabled || busy || !text.trim()}>Kiểm tra</button>
+        <button className="primary" onClick={send} disabled={disabled || busy || !lines || (lines.length === bad && !includeInvalid)}>Gửi vào Kafka</button>
+      </div>
+      <label className="check"><input type="checkbox" checked={includeInvalid} onChange={(e) => setIncludeInvalid(e.target.checked)} />
+        Gửi cả dòng không hợp lệ (để xem chúng vào vùng cách ly)</label>
+      {msg}
+      {lines && <div className="lines">
+        <div className="status">{lines.length - bad} dòng hợp lệ · {bad} dòng không hợp lệ</div>
+        {lines.slice(0, 50).map((l) => (
+          <div key={l.line_no} className={`line ${l.reason ? "bad" : "good"}`}>
+            <span>#{l.line_no}</span><span>{l.reason ? `${REASONS[l.reason] || l.reason} (${l.reason})` : "hợp lệ"}</span>
+          </div>))}
+      </div>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- c. Nguồn cơ sở dữ liệu
+function DbTab({ s, runId, disabled }) {
+  const [n, setN] = useState(5);
+  const [act, busy, msg] = useAction();
+  const c = s?.cdc || {};
+  const post = (path, body) => act(() => api(`/api/runs/${runId}/db/${path}`, body));
+  return (
+    <div>
+      <p className="hint" title="Sự kiện CDC dùng giờ thật, bộ sinh dùng giờ mô phỏng: nên dùng một lần chạy riêng cho nguồn DB, nếu không sự kiện mô phỏng bị coi là muộn.">
+        <code>shop_src.orders</code> → polling CDC mỗi giây → topic. Nên dùng lần chạy riêng.</p>
+      <div className="btns">
+        <label>N <input type="number" min={1} max={1000} value={n} onChange={(e) => setN(e.target.value)} style={{ width: 70 }} /></label>
+        <button disabled={disabled || busy} onClick={() => post("insert", { n: Number(n) })}>Thêm N đơn</button>
+        <button disabled={disabled || busy} title="Mỗi đơn đang chờ: thanh toán thành công, thanh toán lỗi hoặc hủy (ngẫu nhiên)"
+                onClick={() => post("update", { n: Number(n) })}>Cập nhật ngẫu nhiên</button>
+        <button className={c.enabled ? "" : "primary"} disabled={disabled || busy}
+                onClick={() => post("connector", { enabled: !c.enabled })}>{c.enabled ? "■ Tắt connector" : "▶ Bật connector"}</button>
+      </div>
+      {msg}
+      {c.ok ? <table className="kvtable"><tbody>
+        <tr><td>Connector</td><td><b>{c.enabled ? "đang quét mỗi 1 giây" : "tắt"}</b></td></tr>
+        <tr><td>Vị trí (high-watermark)</td><td className="mono small">{c.position_updated_at ? `${c.position_updated_at.slice(0, 23)} · ${c.position_order_id}` : "chưa chụp"}</td></tr>
+        <tr><td>Dòng nguồn của lần chạy</td><td>{num(c.source_rows)} (chờ thanh toán: {num(c.pending_orders)})</td></tr>
+        <tr><td>Đã chụp / sự kiện đã gửi</td><td>{num(c.rows_captured)} / {num(c.events_produced)}</td></tr>
+        <tr><td>Độ trễ connector</td><td>{num(c.lag_rows)} dòng chưa chụp{c.lag_rows ? `, cũ nhất ${c.lag_seconds.toFixed(1)} s` : ""}</td></tr>
+      </tbody></table> : <div className="unavail">PostgreSQL không truy cập được: {c.error}</div>}
+    </div>
+  );
+}
+
+const TABS = [["gen", "Bộ sinh JSON", GeneratorTab], ["custom", "JSON tùy chỉnh", CustomTab], ["db", "Nguồn DB", DbTab]];
+
+export function SourcePanel(props) {
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get("tab") || "gen");
+  const Tab = (TABS.find((t) => t[0] === tab) || TABS[0])[2];
+  return (
+    <section className="card">
+      <h2>1 · Nguồn dữ liệu</h2>
+      <div className="tabs">{TABS.map(([id, label]) => (
+        <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>))}</div>
+      <Tab {...props} />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- Xử lý: streaming / batch
+export function ProcessingPanel({ s, runId, disabled }) {
+  const [act, busy, msg] = useAction();
+  const [mode, setMode] = useState("stream");
+  const [range, setRange] = useState(null);   // null = toàn bộ topic
+  const running = (s?.jobs?.running || {})[runId] || [];
+  const streaming = running.includes("stream");
+  const batching = running.includes("batch");
+  const parts = s?.kafka?.partitions || [];
+  const m = s?.master || {};
+  const res = s?.batch?.result;
+  const post = (path, body = {}) => act(() => api(`/api/runs/${runId}/${path}`, body));
+
+  const startBatch = () => {
+    if (!range) return post("batch/start");
+    const st = {}, en = {};
+    for (const p of parts) {
+      st[p.partition] = Number(range[`s${p.partition}`] ?? p.start);
+      en[p.partition] = Number(range[`e${p.partition}`] ?? p.end);
+    }
+    return post("batch/start", { starting: st, ending: en });
+  };
+
+  return (
+    <section className="card">
+      <h2>2 · Xử lý <small>{m.ok ? `${m.cores - m.coresused}/${m.cores} lõi trống, mỗi job 2 lõi` : "Spark không truy cập được"}</small></h2>
+      <div className="seg">
+        <button className={mode === "stream" ? "on" : ""} onClick={() => setMode("stream")}>Streaming <span className={`state ${streaming ? "on" : "off"}`}>{streaming ? "chạy" : "dừng"}</span></button>
+        <button className={mode === "batch" ? "on" : ""} onClick={() => setMode("batch")}>Batch <span className={`state ${batching ? "on" : "off"}`}>{batching ? "chạy" : "rảnh"}</span></button>
+      </div>
+      {mode === "stream" ? <>
+        <p className="hint">Micro-batch 5 giây, watermark 10 phút, giữ checkpoint.</p>
+        <div className="btns">
+          {streaming
+            ? <button className="primary" disabled={disabled || busy} onClick={() => post("stream/stop")}>■ Dừng streaming</button>
+            : <button className="primary" disabled={disabled || busy} onClick={() => post("stream/start")}>▶ Chạy streaming</button>}
+        </div>
+        {s?.stream_log?.length > 0 && <details><summary>Log streaming</summary><pre className="log">{s.stream_log.join("\n")}</pre></details>}
+      </> : <>
+        <p className="hint">Đọc topic một lần, cùng đường ghi với streaming; chạy lại không nhân đôi.</p>
+        <div className="btns">
+          <button className="primary" disabled={disabled || busy || batching} onClick={startBatch}>
+            ▶ Chạy batch {range ? "(khoảng tự chọn)" : "(toàn bộ topic)"}</button>
+        </div>
+        <details onToggle={(e) => setRange(e.currentTarget.open ? {} : null)}>
+          <summary>Tuỳ chọn: khoảng offset</summary>
+          <table className="range"><thead><tr><th>Partition</th><th>Từ</th><th>Đến (không gồm)</th></tr></thead><tbody>
+            {parts.map((p) => (<tr key={p.partition}><td>P{p.partition}</td>
+              <td><input type="number" min={p.start} max={p.end} value={range?.[`s${p.partition}`] ?? p.start}
+                         onChange={(e) => setRange({ ...range, [`s${p.partition}`]: e.target.value })} /></td>
+              <td><input type="number" min={p.start} max={p.end} value={range?.[`e${p.partition}`] ?? p.end}
+                         onChange={(e) => setRange({ ...range, [`e${p.partition}`]: e.target.value })} /></td></tr>))}
+          </tbody></table>
+        </details>
+        {res && <div className="status">Batch #{res.batch_id} ({res.finished_at?.slice(11, 19)} UTC): đọc {num(res.messages_read)},
+          chèn mới {num(res.inserted.order_lines + res.inserted.payments + res.inserted.session_events)}, đã có sẵn {num(res.already_present)}</div>}
+        {s?.batch?.log?.length > 0 && <details><summary>Log batch</summary><pre className="log">{s.batch.log.join("\n")}</pre></details>}
+      </>}
+      {msg}
+    </section>
+  );
+}

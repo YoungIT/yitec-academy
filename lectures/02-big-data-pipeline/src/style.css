@@ -1,0 +1,369 @@
+/* ---------- Tokens ---------- */
+:root {
+  --paper: #FFFFFF;
+  --ink: #1C1B33;
+  --model: #6C3CE0;
+  --host: #0F8F6F;
+  --highlight: #F2B705;
+  --quiet: #6B6E85;
+  --line: #D9DAE3;
+  --radius: 2px;
+  --sans: 'IBM Plex Sans', 'Avenir Next', 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  /* 1rem = 1/40 of the 16:9 stage height, so everything scales with the stage. */
+  font-size: calc(min(100dvh, 100vw * 9 / 16) / 40);
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+html, body, #root { height: 100%; overflow: hidden }
+body { margin: 0; background: var(--paper) }
+html.cover-page, html.cover-page body, html.cover-page #root { background: var(--model) }
+#root { display: grid; place-items: center }
+
+/* ---------- Base type ---------- */
+h1 {
+  font-size: 2.8rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.05;
+  margin: 0 0 1.1rem;
+  max-width: 34ch;
+  text-wrap: balance;
+}
+h2 { font-size: 1.15rem; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin: 0 0 .6rem }
+.section-label { font-size: .9rem; font-weight: 600; line-height: 1.2; margin: 0 0 .55rem }
+.section-label.technique { color: var(--model) }
+.section-label.practice { color: var(--host) }
+.course-sections { display: grid; gap: 1.4rem; max-width: 64ch }
+.course-sections h2 { font-size: 1.7rem; margin-bottom: .4rem }
+.course-sections p { font-size: 1.2rem; margin: 0 }
+p { font-size: 1rem; line-height: 1.45; max-width: 62ch; margin: .6rem 0 }
+.lead { font-size: 1.4rem; line-height: 1.3; color: var(--quiet); max-width: 50ch; margin: 0 0 1.4rem; text-wrap: pretty }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px }
+code, pre { font-family: var(--mono) }
+pre {
+  margin: 0;
+  max-height: 19rem;
+  padding: .7rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  overflow: auto;
+  font-size: .7rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Controls ---------- */
+button, select { font: inherit; color: inherit }
+button, .button-link {
+  padding: .45rem .85rem;
+  font-size: .85rem;
+  font-weight: 600;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+button:hover:not(:disabled), .button-link:hover { background: var(--ink); color: var(--paper) }
+.button-link { display: inline-block; text-decoration: none }
+button:disabled { opacity: .35; cursor: default }
+button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
+:focus-visible { outline: 3px solid var(--model); outline-offset: 3px }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0 }
+
+/* ---------- Stage (fixed 16:9, letterboxed on white) ---------- */
+.stage {
+  position: relative;
+  width: min(100vw, 100dvh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  container-type: size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  padding: 2rem 2.4rem 0;
+  background: var(--paper);
+}
+.slide { min-height: 0; min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) }
+.slide-body { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 0 .4rem .4rem 0 }
+.slide-body:focus-visible { outline-offset: -3px }
+.slide-body > :first-child { margin-top: 0 }
+.slide-body > :last-child { margin-bottom: 0 }
+.stage-cover { --paper: var(--model); --ink: #FFFFFF; --quiet: #FFFFFF; --line: #FFFFFF66; color: #FFFFFF }
+.slide-cover { grid-template-rows: minmax(0, 1fr) }
+.cover-layout { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2rem }
+.cover-layout h1 { font-size: 5.2rem; line-height: 1.05; max-width: 16ch; margin: 0 }
+.cover-layout .lead { color: inherit; margin: 0 }
+.section-hero { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 2rem; align-items: center }
+.section-hero .lead { margin-top: 1.2rem }
+.section-hero .section-illustration { display: block; width: 100%; max-height: 22rem; aspect-ratio: 1; object-fit: contain }
+/* Transparent raster heroes: keep each scene's own aspect ratio instead of a square box. */
+.section-hero .section-illustration.hero-art { width: auto; height: auto; max-width: 100%; aspect-ratio: auto; justify-self: center }
+.stage-cover :focus-visible, .stage-cover .counter:focus-within { outline-color: #FFFFFF }
+
+/* Notes (hidden unless toggled; rendered into this slot above the chrome) */
+.notes { padding-top: .6rem }
+.notes:empty { display: none }
+.note { font-size: .72rem; line-height: 1.45; color: var(--quiet); max-width: 110ch; margin: 0 0 .3rem }
+
+/* Bottom chrome */
+.chrome {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  padding: .9rem 0 .7rem;
+  font-size: .72rem;
+  color: var(--quiet);
+}
+.chrome a { color: var(--quiet); text-decoration: none }
+.chrome a:hover { color: var(--ink); text-decoration: underline }
+.chrome button { font-size: inherit; font-weight: 500; padding: .15rem .5rem; margin: 0 -.2rem; border: 1px solid transparent; color: var(--quiet); background: none }
+.chrome button:hover:not(:disabled) { background: none; color: var(--ink); border-color: var(--line) }
+.chrome button[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.sources { display: flex; flex-wrap: wrap; gap: .2rem .7rem }
+.counter { position: relative; margin-left: auto; font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap }
+.counter select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; border: 0; background: transparent }
+.counter:hover { color: var(--ink) }
+.counter:focus-within { outline: 3px solid var(--model); outline-offset: 3px; border-radius: var(--radius) }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: .2rem }
+.progress span { display: block; height: 100%; background: var(--ink); transition: width .2s }
+
+/* ---------- Role-coded nodes ---------- */
+.node { flex: 1; min-width: 0; padding: .9rem 1.1rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); color: var(--ink) }
+.node strong { display: block; font-size: 1.15rem; letter-spacing: -.015em }
+.node > div { font-size: .95rem; line-height: 1.4; margin-top: .35rem }
+.node.model { background: var(--model); border-color: var(--model); color: var(--paper) }
+.node.output { border-color: var(--model); color: var(--model) }
+.node.teal { border-color: var(--host); color: var(--host) }
+.connector { position: relative; font-size: 1.5rem; color: var(--quiet); white-space: nowrap }
+
+/* ---------- Shared slide layouts ---------- */
+.pipeline { display: flex; align-items: center; gap: 1rem; margin: 1rem 0 1.2rem }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2rem; margin: 0 0 .8rem }
+.columns > div, .columns > section { min-width: 0 }
+
+.flashcard { height: 100%; perspective: 1400px; cursor: pointer }
+.flashcard-inner { display: grid; height: 100%; position: relative; transform-style: preserve-3d; transition: transform .6s }
+.flashcard[aria-pressed=true] .flashcard-inner { transform: rotateY(180deg) }
+.flashcard-face { grid-area: 1 / 1; min-height: 0; overflow: hidden; padding: .8rem 1.4rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); backface-visibility: hidden }
+.flashcard-face.front { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; text-align: center }
+.flashcard-face.front .section-label { margin: 0 }
+.flashcard-question { font-size: 2.6rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; max-width: 30ch; margin: 0 }
+.flashcard-face small { font-size: 1rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--quiet) }
+.flashcard-face.back { transform: rotateY(180deg); border-color: var(--host); cursor: default; overflow: auto; overscroll-behavior: contain }
+.slide-flip { grid-template-rows: minmax(0, 1fr) }
+.flashcard-title { font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: 0 0 .6rem }
+.flashcard-face.back .lead { font-size: 1.25rem; margin-bottom: .5rem }
+.flashcard-face.back .columns { gap: 1.6rem; margin: 0 }
+.flashcard-face.back h2 { font-size: 1.15rem; margin-bottom: .4rem }
+.flashcard-face.back pre { max-height: none; padding: .5rem .7rem; font-size: .85rem; line-height: 1.4 }
+
+.toolboxes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem; margin: 1rem 0 }
+.toolboxes section { padding-top: .8rem; border-top: 2px solid var(--ink) }
+.tool-tags { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem }
+.tool-tags span { padding: .35rem .7rem; border: 1.5px solid var(--line); border-radius: var(--radius); font-size: .9rem }
+
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .6rem }
+.takeaway { font-size: 1.1rem; font-weight: 600; max-width: 80ch; margin: 0 0 .6rem }
+.replay-heading { display: flex; justify-content: space-between; margin-bottom: .6rem }
+.replay-heading span { color: var(--quiet); font-variant-numeric: tabular-nums }
+
+.comparison { padding-top: .8rem; border-top: 2px solid var(--host) }
+.comparison:nth-child(2) { border-color: var(--model) }
+.mini-flow { display: flex; flex-direction: column; gap: .4rem; padding: .7rem .9rem; border: 1.5px solid var(--line); border-radius: var(--radius) }
+.mini-flow b { font-size: .85rem; color: var(--quiet) }
+
+/* ---------- Comparison tables (first column names the aspect) ---------- */
+.data-table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: .92rem; line-height: 1.35 }
+.data-table th, .data-table td { padding: .42rem .8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+.data-table thead th { font-size: 1.05rem; border-top: 2px solid var(--ink) }
+.data-table tbody th { font-weight: 600 }
+.data-table code { font-size: .88em }
+.data-table.pair th:first-child { width: 10rem }
+.data-table.pair thead th:nth-child(2) { border-top-color: var(--host) }
+.data-table.pair thead th:nth-child(3) { border-top-color: var(--model) }
+.data-table.storage { font-size: .88rem }
+.data-table.storage th:first-child { width: 7.5rem }
+.mark { display: inline-block; width: 1em; margin-right: .3rem; font-size: 1.1em; font-weight: 700; line-height: 1; text-align: center }
+.mark.pro { color: var(--host) }
+.mark.con { color: var(--ink) }
+.mark.mixed { color: var(--quiet) }
+.data-table.storage-tradeoffs, .data-table.spark-mapreduce { font-size: .88rem }
+.data-table.storage-tradeoffs th:first-child, .data-table.spark-mapreduce th:first-child { width: 12rem }
+.data-table.spark-mapreduce { margin-bottom: .6rem; line-height: 1.25 }
+.data-table.spark-mapreduce :is(th, td) { padding-top: .2rem; padding-bottom: .2rem }
+
+/* ---------- Lecture 02 layouts ---------- */
+.chain { gap: .6rem; align-items: stretch }
+.chain .connector { align-self: center }
+.chain .node { padding: .7rem .8rem }
+.chain .node strong { font-size: 1.05rem }
+.chain .node > div { font-size: .82rem; line-height: 1.35 }
+.node.gold { background: var(--highlight); border-color: var(--highlight) }
+.toolboxes section { min-width: 0 }
+.toolboxes.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8rem }
+.toolboxes.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; margin: .4rem 0 1rem }
+.toolboxes.four p { font-size: .9rem }
+.spark-role, .kafka-read { gap: 1.2rem; margin: .2rem 0 .5rem }
+.spark-role-flow .pipeline { margin: 0 0 1rem }
+.spark-role p, .kafka-read p { font-size: .9rem; line-height: 1.38; margin: .35rem 0 }
+.spark-write .pipeline { margin: 0 0 .5rem }
+.spark-write .node:last-child { flex: 2.2 }
+.spark-write > p { font-size: .9rem; margin: 0 0 .9rem }
+/* Overall architecture: Spark forks into PostgreSQL (→ dashboard) and HDFS (→ batch jobs); two rows share columns */
+.arch-cc { max-width: none; margin: 0 0 .8rem; padding: .4rem .8rem; border: 2px dashed var(--quiet); border-radius: var(--radius); font-size: .92rem; color: var(--quiet) }
+.arch-cc strong { color: var(--ink) }
+.pipeline.arch { display: grid; grid-template-columns: minmax(min-content, 1.2fr) auto minmax(min-content, .75fr) auto minmax(min-content, .95fr) auto minmax(min-content, 1.1fr) auto minmax(min-content, 1.15fr) auto minmax(min-content, 1.15fr); gap: .6rem; margin: 0 0 1rem }
+.arch > :nth-child(-n+6) { grid-row: span 2 }
+.arch .arch-branch { display: grid; grid-column: 7 / -1; grid-template-columns: subgrid; align-items: stretch; margin: 0 }
+.arch-branch .node:last-child:nth-child(3) { grid-column: span 3 }
+.arch .node { padding: .7rem }
+.arch .node strong { font-size: 1rem; white-space: nowrap }
+.arch > .node:first-child > div { white-space: nowrap }
+.arch .node small { display: block; margin-top: .45rem; padding-top: .4rem; border-top: 1px solid #FFFFFF66; font-size: .78rem; line-height: 1.3 }
+.arch code { font-size: .92em }
+/* The fork: a stub out of Spark, a vertical bar, one arrow per row */
+.arch-split { position: relative; display: grid; grid-template-rows: subgrid; align-self: stretch }
+.arch-split::before { content: ''; position: absolute; left: -.6rem; width: .6rem; top: 50%; border-top: 2px solid var(--quiet) }
+.arch .arch-split .connector { align-self: stretch; display: flex; align-items: center; padding-left: .35rem }
+.arch-split .connector::before { content: ''; position: absolute; left: 0; top: 50%; bottom: -.3rem; border-left: 2px solid var(--quiet) }
+.arch-split .connector + .connector::before { top: -.3rem; bottom: 50% }
+/* ETL vs ELT: a label column, then two flows sharing columns; the ELT row is dashed (not built) */
+.elt { display: grid; grid-template-columns: 7.5rem minmax(min-content, .6fr) auto minmax(min-content, 1.4fr) auto minmax(min-content, 2.25fr) auto minmax(min-content, .75fr); align-items: center; gap: 1rem .6rem; margin: 0 0 1.1rem }
+.elt-label { margin: 0; font-size: .95rem; font-weight: 600; line-height: 1.25 }
+.elt-tag { display: table; margin-top: .35rem; padding: .1rem .45rem; border: 1.5px dashed var(--quiet); border-radius: var(--radius); font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--quiet) }
+.elt-tag.built { border-style: solid; border-color: var(--host); color: var(--host) }
+.pipeline.elt-row { display: grid; grid-column: 2 / -1; grid-template-columns: subgrid; align-items: stretch; margin: 0 }
+.elt-alt { outline: 2px dashed var(--quiet); outline-offset: .35rem; border-radius: var(--radius) }
+.elt .connector { align-self: center }
+.elt .node { padding: .6rem .7rem }
+.elt .node strong { font-size: 1rem; white-space: nowrap }
+.elt .node > div { font-size: .82rem; line-height: 1.3; margin-top: .25rem }
+.elt-sql { display: flex; flex-direction: column; gap: .35rem; padding: .4rem .5rem .5rem; border: 1.5px solid var(--line); border-radius: var(--radius) }
+.elt-sql b { font-size: .78rem; color: var(--quiet) }
+/* Kafka is teal on this slide, so silver stays plain here; gold alone marks the business-ready layer */
+.elt .node.silver { border-color: var(--ink); color: var(--ink) }
+.elt-sql .pipeline { flex: 1; margin: 0; gap: .45rem }
+.data-table.elt-table { margin-bottom: .7rem; font-size: .9rem }
+.data-table.elt-table :is(th, td) { padding-top: .28rem; padding-bottom: .28rem }
+.data-table.elt-table th:first-child { width: 11rem }
+.toolboxes .highlight { border-top-color: var(--highlight) }
+.toolboxes .tool-tags { margin-top: .6rem }
+.toolboxes .tool-tags span { padding: .2rem .55rem; font-size: .82rem }
+.toolboxes pre { max-height: none; font-size: .75rem }
+.where { color: var(--quiet) }
+.columns.scale { margin-bottom: 1rem }
+.columns.scale p { margin: 0; padding-left: .8rem; border-left: 3px solid var(--line) }
+.columns h2 .tag { margin-left: .4rem; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--quiet) }
+.tool-tags .hot { background: var(--highlight); border-color: var(--highlight); font-weight: 600 }
+.status-classes { margin: 0 0 1rem }
+
+/* Kafka: producers | topic with partitions and per-group offsets | consumer groups */
+.kafka-map { display: grid; grid-template-columns: 11rem auto minmax(0, 1fr) auto 13rem; align-items: center; gap: 1rem; margin: 0 0 1rem }
+.kafka-map h2 { display: flex; align-items: baseline; gap: .5rem; font-size: 1rem }
+.kafka-map h2 span { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--quiet) }
+.kafka-col { display: flex; flex-direction: column; gap: .5rem }
+.kafka-col .node { flex: none; padding: .45rem .7rem }
+.kafka-col .node strong { font-size: .95rem }
+.kafka-col .node > div { font-size: .8rem; margin-top: .1rem }
+.topic { min-width: 0; padding: .8rem 1rem; border: 2px solid var(--host); border-radius: var(--radius) }
+.partition { display: flex; align-items: center; gap: .8rem; margin: 0 0 .5rem }
+.partition-label { flex: none; width: 4.5rem; font-size: .75rem; color: var(--quiet) }
+.partition-label strong { display: block; font-size: .95rem; color: var(--ink) }
+.partition ol { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0 }
+.partition li, .kafka-legend span { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1.5px solid var(--line); font-family: var(--mono); font-size: .8rem }
+.partition li.append { border-style: dashed; color: var(--quiet) }
+.next-a { border: 3px solid var(--model) !important; color: var(--model); font-weight: 700 }
+.next-b { border: 3px solid var(--host) !important; color: var(--host); font-weight: 700 }
+.kafka-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem 0 0; font-size: .75rem; color: var(--quiet); max-width: none }
+.kafka-legend span { width: 1.3rem; height: 1.3rem; font-size: .7rem; margin-left: .5rem }
+.kafka-legend span:first-child { margin-left: 0 }
+
+/* Medallion: three layers, each node with its operations below */
+.medallion { display: flex; align-items: stretch; gap: 1rem; margin: 0 0 1rem }
+.medallion > section { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.medallion .connector { align-self: center }
+.medallion .node code { font-size: .85rem; overflow-wrap: anywhere }
+.medallion section > p { font-size: .95rem; margin: .6rem 0 0 }
+/* Tiers rise in emphasis using only palette colours: bronze plain, silver teal, gold yellow fill */
+.node.bronze { border-color: var(--ink); color: var(--ink) }
+.node.silver { border-color: var(--host); color: var(--host) }
+
+/* Demo stepper: clickable stage chain, then the record at that stage */
+.demo-chain { margin: .2rem 0 1.2rem }
+.demo-chain button.node, .demo-chain button.node:hover:not(:disabled) { padding: .6rem .7rem; font-size: 1rem; font-weight: 400; text-align: left; background: var(--paper); color: var(--ink) }
+.demo-chain button.node.model, .demo-chain button.node.model:hover:not(:disabled) { background: var(--model); color: var(--paper) }
+.demo-chain button.node.teal, .demo-chain button.node.teal:hover:not(:disabled) { color: var(--host) }
+.demo-chain button.node.output, .demo-chain button.node.output:hover:not(:disabled) { color: var(--model) }
+.demo-chain button.node:not(.active):hover { outline: 2px solid var(--line); outline-offset: 3px }
+.demo-chain button.node.active { outline: 3px solid var(--highlight); outline-offset: 3px }
+.demo-step { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; animation: event-enter .24s ease-out }
+@keyframes event-enter { from { opacity: .3 } to { opacity: 1 } }
+.demo-step pre { height: 9.5rem; font-size: .85rem }
+.demo-text { font-size: 1.15rem; line-height: 1.4; margin: 2rem 0 0 }
+
+/* Code with explanations beside it */
+.code-explain { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.8rem; align-items: start }
+.code-explain pre { max-height: none; font-size: .66rem; line-height: 1.45 }
+.code-explain section { margin-bottom: .8rem }
+.code-explain h2 { font-size: 1rem; margin-bottom: .2rem }
+.code-explain p { font-size: .88rem; margin: 0 }
+
+.verbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin: 0 0 1rem }
+.verbs p { margin: 0; padding-top: .5rem; border-top: 2px solid var(--line); font-size: .92rem }
+
+/* ---------- Mobile / portrait: a normal scrolling page ---------- */
+@media (max-width: 799px), (orientation: portrait) {
+  :root { font-size: 16px }
+  html, body, #root { height: auto; overflow: visible }
+  #root { display: block }
+  .stage { width: auto; aspect-ratio: auto; container-type: normal; min-height: 100dvh; padding: 2rem 1.25rem 0; grid-template-rows: 1fr auto auto }
+  .slide { display: block }
+  .slide-body { overflow: visible; padding: 0 }
+  .cover-layout { height: auto }
+  .cover-layout h1 { font-size: clamp(3.5rem, 14vw, 5.2rem) }
+  .section-hero { grid-template-columns: 1fr }
+  .section-hero .section-illustration { max-width: 16rem; max-height: 18rem }
+  .section-hero .section-illustration.hero-art { max-width: min(100%, 22rem) }
+  h1 { font-size: clamp(2rem, 9vw, 3rem); margin-bottom: 1rem }
+  .lead { font-size: 1.2rem }
+  .chrome { flex-wrap: wrap; gap: .6rem 1rem; font-size: .85rem; padding: 1.4rem 0 1.4rem }
+  .note { font-size: .85rem }
+  .columns, .toolboxes, .toolboxes.three, .toolboxes.four, .kafka-map, .demo-step, .code-explain, .verbs { grid-template-columns: 1fr; gap: 1.5rem }
+  .pipeline, .medallion { flex-direction: column; align-items: stretch; gap: .6rem }
+  .connector { text-align: center; transform: rotate(90deg) }
+  .flashcard, .flashcard-inner { height: auto }
+  .flashcard-face { overflow: visible }
+  .flashcard-face.front { min-height: 60dvh }
+  .flashcard-question { font-size: 1.9rem }
+  .flashcard-title { font-size: 1.6rem }
+  .data-table { font-size: .85rem }
+  .data-table th, .data-table td { padding: .4rem .4rem }
+  .data-table.pair th:first-child, .data-table.storage th:first-child, .data-table.storage-tradeoffs th:first-child, .data-table.spark-mapreduce th:first-child { width: auto }
+  .demo-text { margin-top: 0 }
+  .pipeline.arch { grid-template-columns: 1fr 1fr }
+  .arch > :nth-child(-n+6) { grid-row: auto; grid-column: 1 / -1 }
+  .arch > .connector { justify-self: center }
+  .arch .arch-branch { grid-column: auto; display: flex; flex-direction: column }
+  .arch-branch .node { flex: none }
+  .arch-split { grid-template-rows: none; grid-template-columns: 1fr 1fr; justify-items: center }
+  .arch-split::before { display: none }
+  .arch .arch-split .connector { display: block; align-self: center; padding-left: 0 }
+  .arch-split .connector::before, .arch-split .connector + .connector::before { display: none }
+  .elt { grid-template-columns: 1fr; gap: .6rem }
+  .pipeline.elt-row { display: flex; grid-column: auto }
+  .elt-label:not(:first-child) { margin-top: 1rem }
+  .elt-alt { outline-offset: .3rem }
+  .data-table.elt-table tbody th { overflow-wrap: normal }
+  pre { font-size: .78rem; max-height: none }
+  .code-explain pre { font-size: .72rem }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important }
+}

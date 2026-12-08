@@ -11,10 +11,10 @@
           "status": "draft"
         },
         {
-          "slug": "02-chua-nghi-ra",
-          "title": "Chua nghi ra",
-          "summary": "Da bao chua nghi ra ma",
-          "status": "planned"
+          "slug": "02-big-data-pipeline",
+          "title": "From Raw Data to Value",
+          "summary": "Follow one shopper’s order from click to sales dashboard. Explore ingestion, Kafka, data lakes, Spark processing, and an e-commerce sales analytics demo.",
+          "status": "draft"
         }
       ]
     }
