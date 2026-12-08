@@ -48,7 +48,7 @@ const sources = {
   mapreduceTutorial: ['Hadoop MapReduce tutorial', 'https://hadoop.apache.org/docs/stable/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html'],
   rddPaper: ['Resilient Distributed Datasets (NSDI 2012)', 'https://www.usenix.org/conference/nsdi12/technical-sessions/presentation/zaharia'],
   sparkOverview: ['Apache Spark overview', 'https://spark.apache.org/docs/latest/'],
-  mockDashboard: ['Mock dashboard demo', './demo/index.html'],
+  pipelineSim: ['Pipeline simulator (mock data)', './demo/index.html'],
 }
 function Code({children}) { return <pre><code>{children}</code></pre> }
 const SlideContext = createContext(null)
@@ -366,12 +366,12 @@ const slides = [
  { title: 'Apache Spark in one slide', section: 'Processing & Consumption', tone: 'technique', component: Spark, refs: ['sparkCluster', 'spark40', 'sparkNew'] },
  { title: 'What Spark does in our pipeline', section: 'Processing & Consumption', tone: 'technique', component: SparkRole, refs: ['sparkOverview', 'streamingGuide', 'sparkKafka'] },
  { title: 'How Spark reads from Kafka', section: 'Processing & Consumption', tone: 'technique', component: SparkReadsKafka, refs: ['sparkKafka', 'streamingGuide'] },
- { title: 'How each micro-batch is written', section: 'Processing & Consumption', tone: 'technique', component: SparkWritesBatch, refs: ['streamingGuide'] },
+ { title: 'How each micro-batch is written', section: 'Processing & Consumption', tone: 'technique', component: SparkWritesBatch, refs: ['streamingGuide', 'pipelineSim'] },
  { title: 'Why Spark, not MapReduce?', section: 'Processing & Consumption', tone: 'technique', component: SparkVsMapReduce, refs: ['mapreduceTutorial', 'rddPaper', 'sparkOverview'] },
- { title: 'Where the value shows up', section: 'Processing & Consumption', tone: 'practice', component: Consumption, refs: ['fpGrowth', 'mockDashboard'] },
+ { title: 'Where the value shows up', section: 'Processing & Consumption', tone: 'practice', component: Consumption, refs: ['fpGrowth', 'pipelineSim'] },
  { title: 'End-to-End Demo', component: DemoHero, hero: true, refs: [] },
- { title: 'What we analyse: e-commerce sales', section: 'End-to-End Demo', tone: 'practice', component: SalesQuestions, refs: ['mockDashboard'] },
- { title: 'Follow one order event', section: 'End-to-End Demo', tone: 'practice', component: DemoStepper, refs: [] },
+ { title: 'What we analyse: e-commerce sales', section: 'End-to-End Demo', tone: 'practice', component: SalesQuestions, refs: ['pipelineSim'] },
+ { title: 'Follow one order event', section: 'End-to-End Demo', tone: 'practice', component: DemoStepper, refs: ['pipelineSim'] },
  { title: 'Generate and produce the events', section: 'End-to-End Demo', tone: 'practice', component: DemoIngestion, refs: ['kafkaIntro'] },
  { title: 'Spark: clean, dedupe, write idempotently', section: 'End-to-End Demo', tone: 'practice', component: DemoSpark, refs: ['sparkKafka', 'streamingGuide'] },
  { title: 'The overall architecture', section: 'End-to-End Demo', tone: 'technique', component: Architecture, refs: [] },
