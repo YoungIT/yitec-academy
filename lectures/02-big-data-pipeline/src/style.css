@@ -7,10 +7,7 @@
   --highlight: #F2B705;
   --quiet: #6B6E85;
   --line: #D9DAE3;
-  --radius: 6px;
-  --shadow: 0 .15rem .5rem -.15rem #1C1B3326, 0 .05rem .1rem #1C1B331A;
-  --tint: #F5F3FC;
-  --code-bg: #1A1930;
+  --radius: 2px;
   --sans: 'IBM Plex Sans', 'Avenir Next', 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
   /* 1rem = 1/40 of the 16:9 stage height, so everything scales with the stage. */
@@ -52,22 +49,15 @@ pre {
   margin: 0;
   max-height: 19rem;
   padding: .7rem .9rem;
-  border: 1px solid var(--code-bg);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--code-bg);
-  color: #E6E4F5;
-  box-shadow: var(--shadow);
+  background: var(--paper);
   overflow: auto;
   font-size: .7rem;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* Light syntax tint (see Code in main.jsx) */
-.tok-key { color: #B9A3FF }
-.tok-string { color: #7FDCB8 }
-.tok-number { color: #FFD666 }
-.tok-comment { color: #9496B0; font-style: italic }
 
 /* ---------- Controls ---------- */
 button, select { font: inherit; color: inherit }
@@ -104,10 +94,7 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
 .slide-body:focus-visible { outline-offset: -3px }
 .slide-body > :first-child { margin-top: 0 }
 .slide-body > :last-child { margin-bottom: 0 }
-.stage-cover { --paper: var(--model); --ink: #FFFFFF; --quiet: #FFFFFF; --line: #FFFFFF66; color: #FFFFFF; isolation: isolate; overflow: hidden }
-/* Cover backdrop: a soft glow and a field of data dots drifting right, kept clear of the title */
-.stage-cover::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(#FFFFFF38 .1rem, transparent .13rem) 0 0 / 2.2rem 2.2rem, radial-gradient(ellipse at 85% 20%, #9B74FF, transparent 55%); mask-image: linear-gradient(100deg, #0003 35%, #000 75%); animation: drift 24s linear infinite }
-@keyframes drift { to { background-position: 2.2rem 1.1rem, 0 0 } }
+.stage-cover { --paper: var(--model); --ink: #FFFFFF; --quiet: #FFFFFF; --line: #FFFFFF66; color: #FFFFFF }
 .slide-cover { grid-template-rows: minmax(0, 1fr) }
 .cover-layout { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2rem }
 .cover-layout h1 { font-size: 5.2rem; line-height: 1.05; max-width: 16ch; margin: 0 }
@@ -116,8 +103,7 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
 .section-hero .lead { margin-top: 1.2rem }
 .section-hero .section-illustration { display: block; width: 100%; max-height: 22rem; aspect-ratio: 1; object-fit: contain }
 /* Transparent raster heroes: keep each scene's own aspect ratio instead of a square box. */
-.section-hero .section-illustration.hero-art { width: auto; height: auto; max-width: 100%; aspect-ratio: auto; justify-self: center; animation: float 6s ease-in-out infinite }
-@keyframes float { 50% { transform: translateY(-.6rem) } }
+.section-hero .section-illustration.hero-art { width: auto; height: auto; max-width: 100%; aspect-ratio: auto; justify-self: center }
 .stage-cover :focus-visible, .stage-cover .counter:focus-within { outline-color: #FFFFFF }
 
 /* Notes (hidden unless toggled; rendered into this slot above the chrome) */
@@ -148,18 +134,13 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
 .progress span { display: block; height: 100%; background: var(--ink); transition: width .2s }
 
 /* ---------- Role-coded nodes ---------- */
-.node { flex: 1; min-width: 0; padding: .9rem 1.1rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); color: var(--ink); box-shadow: var(--shadow) }
+.node { flex: 1; min-width: 0; padding: .9rem 1.1rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); color: var(--ink) }
 .node strong { display: block; font-size: 1.15rem; letter-spacing: -.015em }
 .node > div { font-size: .95rem; line-height: 1.4; margin-top: .35rem }
 .node.model { background: var(--model); border-color: var(--model); color: var(--paper) }
-.node.output { border-color: var(--model); color: var(--model); background: #F3EEFD }
-.node.teal { border-color: var(--host); color: var(--host); background: #E9F6F1 }
-.icon { flex: none; width: 1.3em; height: 1.3em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
-.node .icon { display: block; width: 1.5rem; height: 1.5rem; margin-bottom: .3rem; opacity: .85 }
-h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; color: var(--model) }
+.node.output { border-color: var(--model); color: var(--model) }
+.node.teal { border-color: var(--host); color: var(--host) }
 .connector { position: relative; font-size: 1.5rem; color: var(--quiet); white-space: nowrap }
-/* Data flowing along each link: a row of dots drifting in the direction of the pipeline */
-.connector::after { content: ''; position: absolute; left: -.3rem; right: -.3rem; top: 100%; height: .5rem; background: radial-gradient(circle, var(--model) .12rem, transparent .14rem) 0 50% / .7rem 100% repeat-x; opacity: .6; mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent); animation: flow .9s linear infinite }
 
 /* ---------- Shared slide layouts ---------- */
 .pipeline { display: flex; align-items: center; gap: 1rem; margin: 1rem 0 1.2rem }
@@ -169,10 +150,8 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .flashcard { height: 100%; perspective: 1400px; cursor: pointer }
 .flashcard-inner { display: grid; height: 100%; position: relative; transform-style: preserve-3d; transition: transform .6s }
 .flashcard[aria-pressed=true] .flashcard-inner { transform: rotateY(180deg) }
-.flashcard[aria-pressed=false]:hover .flashcard-inner { transform: rotateY(-6deg) }
-.flashcard-face { grid-area: 1 / 1; min-height: 0; overflow: hidden; padding: .8rem 1.4rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); backface-visibility: hidden; box-shadow: var(--shadow); transition: box-shadow .2s, border-color .2s }
-.flashcard-face.front { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; text-align: center; background: radial-gradient(ellipse at 50% 0%, #EDE6FD, var(--paper) 65%) }
-.flashcard:hover .flashcard-face.front { border-color: var(--model); box-shadow: 0 .6rem 1.6rem -.6rem #6C3CE066 }
+.flashcard-face { grid-area: 1 / 1; min-height: 0; overflow: hidden; padding: .8rem 1.4rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); backface-visibility: hidden }
+.flashcard-face.front { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; text-align: center }
 .flashcard-face.front .section-label { margin: 0 }
 .flashcard-question { font-size: 2.6rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; max-width: 30ch; margin: 0 }
 .flashcard-face small { font-size: 1rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--quiet) }
@@ -185,18 +164,18 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .flashcard-face.back pre { max-height: none; padding: .5rem .7rem; font-size: .85rem; line-height: 1.4 }
 
 .toolboxes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem; margin: 1rem 0 }
-.toolboxes section { padding: .8rem .8rem 0; border-top: 2px solid var(--ink); border-radius: 0 0 var(--radius) var(--radius); background: linear-gradient(var(--tint), #F5F3FC00 8rem) }
+.toolboxes section { padding-top: .8rem; border-top: 2px solid var(--ink) }
 .tool-tags { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem }
-.tool-tags span { padding: .35rem .7rem; border: 1.5px solid var(--line); border-radius: var(--radius); font-size: .9rem; background: var(--paper) }
+.tool-tags span { padding: .35rem .7rem; border: 1.5px solid var(--line); border-radius: var(--radius); font-size: .9rem }
 
 .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0 .6rem }
 .takeaway { font-size: 1.1rem; font-weight: 600; max-width: 80ch; margin: 0 0 .6rem }
 .replay-heading { display: flex; justify-content: space-between; margin-bottom: .6rem }
 .replay-heading span { color: var(--quiet); font-variant-numeric: tabular-nums }
 
-.comparison { padding: .8rem .8rem 0; border-top: 2px solid var(--host); border-radius: 0 0 var(--radius) var(--radius); background: linear-gradient(#E9F6F1, #E9F6F100 8rem) }
-.comparison:nth-child(2) { border-color: var(--model); background: linear-gradient(#F1ECFD, #F1ECFD00 8rem) }
-.mini-flow { display: flex; flex-direction: column; gap: .4rem; padding: .7rem .9rem; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--tint) }
+.comparison { padding-top: .8rem; border-top: 2px solid var(--host) }
+.comparison:nth-child(2) { border-color: var(--model) }
+.mini-flow { display: flex; flex-direction: column; gap: .4rem; padding: .7rem .9rem; border: 1.5px solid var(--line); border-radius: var(--radius) }
 .mini-flow b { font-size: .85rem; color: var(--quiet) }
 
 /* ---------- Comparison tables (first column names the aspect) ---------- */
@@ -211,8 +190,8 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .data-table.storage { font-size: .88rem }
 .data-table.storage th:first-child { width: 7.5rem }
 .mark { display: inline-block; width: 1em; margin-right: .3rem; font-size: 1.1em; font-weight: 700; line-height: 1; text-align: center }
-.mark.pro { color: #17643F }
-.mark.con { color: #C0283B }
+.mark.pro { color: var(--host) }
+.mark.con { color: var(--ink) }
 .mark.mixed { color: var(--quiet) }
 .data-table.storage-tradeoffs, .data-table.spark-mapreduce { font-size: .88rem }
 .data-table.storage-tradeoffs th:first-child, .data-table.spark-mapreduce th:first-child { width: 12rem }
@@ -225,14 +204,13 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .chain .node { padding: .7rem .8rem }
 .chain .node strong { font-size: 1.05rem }
 .chain .node > div { font-size: .82rem; line-height: 1.35 }
-.node.gold { background: linear-gradient(135deg, #FFE68A, var(--highlight)); border-color: #C99700; color: var(--ink) }
+.node.gold { background: var(--highlight); border-color: var(--highlight) }
 .toolboxes section { min-width: 0 }
 .toolboxes.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.8rem }
 .toolboxes.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; margin: .4rem 0 1rem }
 .toolboxes.four p { font-size: .9rem }
 .spark-role, .kafka-read { gap: 1.2rem; margin: .2rem 0 .5rem }
 .spark-role-flow .pipeline { margin: 0 0 1rem }
-.spark-role-flow .icon { display: none }
 .spark-role p, .kafka-read p { font-size: .9rem; line-height: 1.38; margin: .35rem 0 }
 .spark-write .pipeline { margin: 0 0 .5rem }
 .spark-write .node:last-child { flex: 2.2 }
@@ -245,8 +223,7 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .arch .arch-branch { display: grid; grid-column: 7 / -1; grid-template-columns: subgrid; align-items: stretch; margin: 0 }
 .arch-branch .node:last-child:nth-child(3) { grid-column: span 3 }
 .arch .node { padding: .7rem }
-.arch .node strong { display: flex; align-items: center; gap: .35rem; font-size: 1rem; white-space: nowrap }
-.arch .node .icon { width: 1.2rem; height: 1.2rem; margin: 0 }
+.arch .node strong { font-size: 1rem; white-space: nowrap }
 .arch > .node:first-child > div { white-space: nowrap }
 .arch .node small { display: block; margin-top: .45rem; padding-top: .4rem; border-top: 1px solid #FFFFFF66; font-size: .78rem; line-height: 1.3 }
 .arch code { font-size: .92em }
@@ -256,7 +233,6 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .arch .arch-split .connector { align-self: stretch; display: flex; align-items: center; padding-left: .35rem }
 .arch-split .connector::before { content: ''; position: absolute; left: 0; top: 50%; bottom: -.3rem; border-left: 2px solid var(--quiet) }
 .arch-split .connector + .connector::before { top: -.3rem; bottom: 50% }
-.arch-split .connector::after { top: calc(50% + .9rem) }
 /* ETL vs ELT: a label column, then two flows sharing columns; the ELT row is dashed (not built) */
 .elt { display: grid; grid-template-columns: 7.5rem minmax(min-content, .6fr) auto minmax(min-content, 1.4fr) auto minmax(min-content, 2.25fr) auto minmax(min-content, .75fr); align-items: center; gap: 1rem .6rem; margin: 0 0 1.1rem }
 .elt-label { margin: 0; font-size: .95rem; font-weight: 600; line-height: 1.25 }
@@ -266,11 +242,12 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .elt-alt { outline: 2px dashed var(--quiet); outline-offset: .35rem; border-radius: var(--radius) }
 .elt .connector { align-self: center }
 .elt .node { padding: .6rem .7rem }
-.elt .node strong { display: flex; align-items: center; gap: .35rem; font-size: 1rem; white-space: nowrap }
-.elt .node .icon { width: 1.2rem; height: 1.2rem; margin: 0 }
+.elt .node strong { font-size: 1rem; white-space: nowrap }
 .elt .node > div { font-size: .82rem; line-height: 1.3; margin-top: .25rem }
-.elt-sql { display: flex; flex-direction: column; gap: .35rem; padding: .4rem .5rem .5rem; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--tint) }
+.elt-sql { display: flex; flex-direction: column; gap: .35rem; padding: .4rem .5rem .5rem; border: 1.5px solid var(--line); border-radius: var(--radius) }
 .elt-sql b { font-size: .78rem; color: var(--quiet) }
+/* Kafka is teal on this slide, so silver stays plain here; gold alone marks the business-ready layer */
+.elt .node.silver { border-color: var(--ink); color: var(--ink) }
 .elt-sql .pipeline { flex: 1; margin: 0; gap: .45rem }
 .data-table.elt-table { margin-bottom: .7rem; font-size: .9rem }
 .data-table.elt-table :is(th, td) { padding-top: .28rem; padding-bottom: .28rem }
@@ -282,17 +259,9 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .where { color: var(--quiet) }
 .columns.scale { margin-bottom: 1rem }
 .columns.scale p { margin: 0; padding-left: .8rem; border-left: 3px solid var(--line) }
-.columns.scale p + p { border-left-color: var(--model) }
 .columns h2 .tag { margin-left: .4rem; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--quiet) }
 .tool-tags .hot { background: var(--highlight); border-color: var(--highlight); font-weight: 600 }
 .status-classes { margin: 0 0 1rem }
-.status-classes span { font-weight: 600 }
-.status-classes .s2 { background: #E6F5EE; border-color: #2E9E6B; color: #17643F }
-.status-classes .s3 { background: #E8EEFB; border-color: #4D74D6; color: #2B4C9E }
-.status-classes .s4 { background: #FDF3D6; border-color: #D9A200; color: #7A5A00 }
-.status-classes .hot { background: #D92D43; border-color: #D92D43; color: #FFFFFF }
-.metric { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; max-width: none; margin: 0; padding: .7rem 1.2rem; border-left: 5px solid #D92D43; border-radius: var(--radius); background: linear-gradient(90deg, #FDF6DA, #FCE4E7); font-size: 1.45rem; font-weight: 700; box-shadow: var(--shadow) }
-.spark { flex: none; width: 12rem; height: 2.6rem; fill: none; stroke: #D92D43; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round }
 
 /* Kafka: producers | topic with partitions and per-group offsets | consumer groups */
 .kafka-map { display: grid; grid-template-columns: 11rem auto minmax(0, 1fr) auto 13rem; align-items: center; gap: 1rem; margin: 0 0 1rem }
@@ -308,16 +277,9 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .partition-label strong { display: block; font-size: .95rem; color: var(--ink) }
 .partition ol { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0 }
 .partition li, .kafka-legend span { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1.5px solid var(--line); font-family: var(--mono); font-size: .8rem }
-.partition li { border-radius: 4px; background: var(--paper) }
-.partition li.append { border-style: dashed; color: var(--quiet); animation: append 1.8s ease-in-out infinite }
-@keyframes append { 50% { border-color: var(--host); color: var(--host); background: #E9F6F1 } }
+.partition li.append { border-style: dashed; color: var(--quiet) }
 .next-a { border: 3px solid var(--model) !important; color: var(--model); font-weight: 700 }
 .next-b { border: 3px solid var(--host) !important; color: var(--host); font-weight: 700 }
-.partition .next-a { background: #F1ECFD; animation: offset-a 2.4s ease-in-out infinite }
-.partition .next-b { background: #E9F6F1; animation: offset-b 2.4s ease-in-out 1.2s infinite }
-@keyframes offset-a { 50% { box-shadow: 0 0 0 .3rem #6C3CE033 } }
-@keyframes offset-b { 50% { box-shadow: 0 0 0 .3rem #0F8F6F33 } }
-.kafka-col .node .icon { display: none }
 .kafka-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .5rem 0 0; font-size: .75rem; color: var(--quiet); max-width: none }
 .kafka-legend span { width: 1.3rem; height: 1.3rem; font-size: .7rem; margin-left: .5rem }
 .kafka-legend span:first-child { margin-left: 0 }
@@ -328,24 +290,20 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 .medallion .connector { align-self: center }
 .medallion .node code { font-size: .85rem; overflow-wrap: anywhere }
 .medallion section > p { font-size: .95rem; margin: .6rem 0 0 }
-.node.bronze { background: linear-gradient(135deg, #F6E3D0, #E9C4A0); border-color: #A8652F; color: #5C3313 }
-.node.silver { background: linear-gradient(135deg, #F7F8FA, #D9DDE5); border-color: #8A93A5; color: #2F3545 }
+/* Tiers rise in emphasis using only palette colours: bronze plain, silver teal, gold yellow fill */
+.node.bronze { border-color: var(--ink); color: var(--ink) }
+.node.silver { border-color: var(--host); color: var(--host) }
 
 /* Demo stepper: clickable stage chain, then the record at that stage */
-.demo-chain { margin: 2rem 0 1.2rem }
+.demo-chain { margin: .2rem 0 1.2rem }
 .demo-chain button.node, .demo-chain button.node:hover:not(:disabled) { padding: .6rem .7rem; font-size: 1rem; font-weight: 400; text-align: left; background: var(--paper); color: var(--ink) }
 .demo-chain button.node.model, .demo-chain button.node.model:hover:not(:disabled) { background: var(--model); color: var(--paper) }
 .demo-chain button.node.teal, .demo-chain button.node.teal:hover:not(:disabled) { color: var(--host) }
 .demo-chain button.node.output, .demo-chain button.node.output:hover:not(:disabled) { color: var(--model) }
 .demo-chain button.node:not(.active):hover { outline: 2px solid var(--line); outline-offset: 3px }
-.demo-chain button.node { position: relative; transition: transform .2s, box-shadow .2s }
-.demo-chain button.node:not(.active):hover { transform: translateY(-.15rem) }
-.demo-chain button.node.active { outline: 3px solid var(--highlight); outline-offset: 3px; transform: translateY(-.3rem); box-shadow: 0 .7rem 1.4rem -.6rem #1C1B3355 }
-/* The log line itself: a gold packet that travels in and lands on the active stage */
-.demo-chain button.node.active::after { content: ''; position: absolute; top: -1.05rem; left: calc(50% - .45rem); width: .9rem; height: .9rem; border-radius: 50%; background: var(--highlight); box-shadow: 0 0 0 .2rem var(--paper), 0 0 .8rem var(--highlight); animation: packet .45s cubic-bezier(.3, .7, .4, 1) }
-@keyframes packet { from { transform: translateX(-5rem); opacity: 0 } 60% { opacity: 1 } }
-.demo-step { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; animation: step-enter .3s ease-out }
-@keyframes step-enter { from { opacity: 0; transform: translateX(-.6rem) } }
+.demo-chain button.node.active { outline: 3px solid var(--highlight); outline-offset: 3px }
+.demo-step { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; animation: event-enter .24s ease-out }
+@keyframes event-enter { from { opacity: .3 } to { opacity: 1 } }
 .demo-step pre { height: 9.5rem; font-size: .85rem }
 .demo-text { font-size: 1.15rem; line-height: 1.4; margin: 2rem 0 0 }
 
@@ -358,28 +316,6 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
 
 .verbs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin: 0 0 1rem }
 .verbs p { margin: 0; padding-top: .5rem; border-top: 2px solid var(--line); font-size: .92rem }
-
-@keyframes flow { to { background-position-x: .7rem } }
-
-/* ---------- Entrance: fade the slide in, pop pipeline parts in left to right ---------- */
-@keyframes fade-in { from { opacity: 0 } }
-@keyframes pop-in { from { opacity: 0; transform: scale(.94) } }
-.slide-heading, :where(.slide-body) > * { animation: fade-in .25s ease-out backwards }
-:where(.slide-body) > :nth-child(2) { animation-delay: .05s }
-:where(.slide-body) > :nth-child(3) { animation-delay: .1s }
-:where(.slide-body) > :nth-child(n+4) { animation-delay: .15s }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > *, .data-table tbody tr { animation: pop-in .25s ease-out backwards }
-.data-table tbody tr { animation-name: fade-in }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(2), .data-table tbody tr:nth-child(2) { animation-delay: 20ms }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(3), .data-table tbody tr:nth-child(3) { animation-delay: 40ms }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(4), .data-table tbody tr:nth-child(4) { animation-delay: 60ms }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(5), .data-table tbody tr:nth-child(5) { animation-delay: 80ms }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(6), .data-table tbody tr:nth-child(6) { animation-delay: .1s }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(7) { animation-delay: .12s }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(8) { animation-delay: .14s }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(9) { animation-delay: .16s }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(10) { animation-delay: .18s }
-:is(.pipeline, .medallion, .toolboxes, .verbs, .kafka-col, .topic) > :nth-child(11) { animation-delay: .2s }
 
 /* ---------- Mobile / portrait: a normal scrolling page ---------- */
 @media (max-width: 799px), (orientation: portrait) {
@@ -400,7 +336,7 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
   .note { font-size: .85rem }
   .columns, .toolboxes, .toolboxes.three, .toolboxes.four, .kafka-map, .demo-step, .code-explain, .verbs { grid-template-columns: 1fr; gap: 1.5rem }
   .pipeline, .medallion { flex-direction: column; align-items: stretch; gap: .6rem }
-  .connector { text-align: center; transform: rotate(90deg); animation-name: fade-in }
+  .connector { text-align: center; transform: rotate(90deg) }
   .flashcard, .flashcard-inner { height: auto }
   .flashcard-face { overflow: visible }
   .flashcard-face.front { min-height: 60dvh }
@@ -418,7 +354,6 @@ h2 .icon { display: inline-block; vertical-align: -.25em; margin-right: .4rem; c
   .arch-split { grid-template-rows: none; grid-template-columns: 1fr 1fr; justify-items: center }
   .arch-split::before { display: none }
   .arch .arch-split .connector { display: block; align-self: center; padding-left: 0 }
-  .arch-split .connector::after { top: 100% }
   .arch-split .connector::before, .arch-split .connector + .connector::before { display: none }
   .elt { grid-template-columns: 1fr; gap: .6rem }
   .pipeline.elt-row { display: flex; grid-column: auto }
