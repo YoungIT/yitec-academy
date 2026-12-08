@@ -1,0 +1,795 @@
+{
+ "run_id": "mock-demo",
+ "generated_at": "2026-10-06T14:06:12Z",
+ "summary": [
+  {
+   "run_id": "mock-demo",
+   "net_revenue": 413215200,
+   "gross_revenue": 415732000,
+   "discount": 2516800,
+   "units": 2087,
+   "orders": 896,
+   "sessions": 3996,
+   "aov": 461177.68,
+   "cancelled_orders": 30,
+   "clean_rows": 17194,
+   "latency_p50_s": 5.8,
+   "latency_p95_s": 9.4,
+   "events_sent": 17683,
+   "send_rounds": 1,
+   "send_rate": 300,
+   "last_batch_at": "2026-10-06T14:00:04Z",
+   "t_min": "2026-10-06T08:00:01Z",
+   "t_max": "2026-10-06T13:59:59Z"
+  }
+ ],
+ "products": [
+  {
+   "product_id": "SP06",
+   "product_name": "Áo thun cotton basic",
+   "category": "Thời trang",
+   "units": 144,
+   "orders": 106,
+   "gross": 21456000,
+   "discount": 194700,
+   "net": 21261300
+  },
+  {
+   "product_id": "SP02",
+   "product_name": "Cáp sạc USB-C 1m",
+   "category": "Điện tử",
+   "units": 126,
+   "orders": 100,
+   "gross": 9954000,
+   "discount": 31800,
+   "net": 9922200
+  },
+  {
+   "product_id": "SP22",
+   "product_name": "Kem chống nắng SPF50",
+   "category": "Làm đẹp",
+   "units": 108,
+   "orders": 87,
+   "gross": 25812000,
+   "discount": 131800,
+   "net": 25680200
+  },
+  {
+   "product_id": "SP09",
+   "product_name": "Tất cổ ngắn (combo 3 đôi)",
+   "category": "Thời trang",
+   "units": 106,
+   "orders": 90,
+   "gross": 6254000,
+   "discount": 36000,
+   "net": 6218000
+  },
+  {
+   "product_id": "SP07",
+   "product_name": "Quần short kaki",
+   "category": "Thời trang",
+   "units": 105,
+   "orders": 84,
+   "gross": 22995000,
+   "discount": 99000,
+   "net": 22896000
+  },
+  {
+   "product_id": "SP21",
+   "product_name": "Sữa rửa mặt dịu nhẹ",
+   "category": "Làm đẹp",
+   "units": 97,
+   "orders": 71,
+   "gross": 12125000,
+   "discount": 50300,
+   "net": 12074700
+  },
+  {
+   "product_id": "SP01",
+   "product_name": "Tai nghe Bluetooth",
+   "category": "Điện tử",
+   "units": 91,
+   "orders": 73,
+   "gross": 41769000,
+   "discount": 275900,
+   "net": 41493100
+  },
+  {
+   "product_id": "SP23",
+   "product_name": "Son dưỡng môi",
+   "category": "Làm đẹp",
+   "units": 82,
+   "orders": 59,
+   "gross": 5658000,
+   "discount": 20900,
+   "net": 5637100
+  },
+  {
+   "product_id": "SP18",
+   "product_name": "Truyện tranh thiếu nhi (tập 2)",
+   "category": "Sách",
+   "units": 80,
+   "orders": 61,
+   "gross": 3600000,
+   "discount": 25100,
+   "net": 3574900
+  },
+  {
+   "product_id": "SP04",
+   "product_name": "Chuột không dây",
+   "category": "Điện tử",
+   "units": 78,
+   "orders": 58,
+   "gross": 14742000,
+   "discount": 66400,
+   "net": 14675600
+  },
+  {
+   "product_id": "SP14",
+   "product_name": "Hộp đựng thực phẩm (bộ 3)",
+   "category": "Gia dụng",
+   "units": 78,
+   "orders": 63,
+   "gross": 12402000,
+   "discount": 135500,
+   "net": 12266500
+  },
+  {
+   "product_id": "SP24",
+   "product_name": "Mặt nạ giấy (hộp 10 miếng)",
+   "category": "Làm đẹp",
+   "units": 71,
+   "orders": 56,
+   "gross": 7029000,
+   "discount": 44900,
+   "net": 6984100
+  },
+  {
+   "product_id": "SP29",
+   "product_name": "Bình nước thể thao",
+   "category": "Thể thao",
+   "units": 71,
+   "orders": 57,
+   "gross": 6319000,
+   "discount": 31400,
+   "net": 6287600
+  },
+  {
+   "product_id": "SP12",
+   "product_name": "Giấy nến nướng (cuộn 10m)",
+   "category": "Gia dụng",
+   "units": 70,
+   "orders": 52,
+   "gross": 3150000,
+   "discount": 6800,
+   "net": 3143200
+  },
+  {
+   "product_id": "SP13",
+   "product_name": "Bình giữ nhiệt 500ml",
+   "category": "Gia dụng",
+   "units": 67,
+   "orders": 49,
+   "gross": 13333000,
+   "discount": 109800,
+   "net": 13223200
+  },
+  {
+   "product_id": "SP17",
+   "product_name": "Truyện tranh thiếu nhi (tập 1)",
+   "category": "Sách",
+   "units": 67,
+   "orders": 55,
+   "gross": 3015000,
+   "discount": 16000,
+   "net": 2999000
+  },
+  {
+   "product_id": "SP03",
+   "product_name": "Sạc dự phòng 10.000 mAh",
+   "category": "Điện tử",
+   "units": 64,
+   "orders": 56,
+   "gross": 22336000,
+   "discount": 87500,
+   "net": 22248500
+  },
+  {
+   "product_id": "SP27",
+   "product_name": "Hộp cầu lông (12 quả)",
+   "category": "Thể thao",
+   "units": 63,
+   "orders": 55,
+   "gross": 11655000,
+   "discount": 55800,
+   "net": 11599200
+  },
+  {
+   "product_id": "SP16",
+   "product_name": "Sổ tay lập trình Python",
+   "category": "Sách",
+   "units": 58,
+   "orders": 42,
+   "gross": 9744000,
+   "discount": 92400,
+   "net": 9651600
+  },
+  {
+   "product_id": "SP08",
+   "product_name": "Áo khoác gió",
+   "category": "Thời trang",
+   "units": 52,
+   "orders": 43,
+   "gross": 20748000,
+   "discount": 80000,
+   "net": 20668000
+  },
+  {
+   "product_id": "SP25",
+   "product_name": "Dầu gội thảo mộc",
+   "category": "Làm đẹp",
+   "units": 52,
+   "orders": 43,
+   "gross": 8060000,
+   "discount": 70100,
+   "net": 7989900
+  },
+  {
+   "product_id": "SP28",
+   "product_name": "Thảm tập yoga",
+   "category": "Thể thao",
+   "units": 49,
+   "orders": 38,
+   "gross": 12691000,
+   "discount": 116900,
+   "net": 12574100
+  },
+  {
+   "product_id": "SP26",
+   "product_name": "Vợt cầu lông",
+   "category": "Thể thao",
+   "units": 48,
+   "orders": 42,
+   "gross": 23472000,
+   "discount": 220500,
+   "net": 23251500
+  },
+  {
+   "product_id": "SP30",
+   "product_name": "Dây nhảy thể dục",
+   "category": "Thể thao",
+   "units": 47,
+   "orders": 40,
+   "gross": 2303000,
+   "discount": 17300,
+   "net": 2285700
+  },
+  {
+   "product_id": "SP11",
+   "product_name": "Nồi chiên không dầu 5L",
+   "category": "Gia dụng",
+   "units": 45,
+   "orders": 31,
+   "gross": 58050000,
+   "discount": 322500,
+   "net": 57727500
+  },
+  {
+   "product_id": "SP20",
+   "product_name": "Sách tô màu cho bé",
+   "category": "Sách",
+   "units": 38,
+   "orders": 33,
+   "gross": 1482000,
+   "discount": 12000,
+   "net": 1470000
+  },
+  {
+   "product_id": "SP10",
+   "product_name": "Mũ lưỡi trai",
+   "category": "Thời trang",
+   "units": 37,
+   "orders": 31,
+   "gross": 4773000,
+   "discount": 45500,
+   "net": 4727500
+  },
+  {
+   "product_id": "SP05",
+   "product_name": "Loa mini cầm tay",
+   "category": "Điện tử",
+   "units": 35,
+   "orders": 29,
+   "gross": 18515000,
+   "discount": 26500,
+   "net": 18488500
+  },
+  {
+   "product_id": "SP15",
+   "product_name": "Đèn bàn LED",
+   "category": "Gia dụng",
+   "units": 35,
+   "orders": 26,
+   "gross": 9415000,
+   "discount": 80900,
+   "net": 9334100
+  },
+  {
+   "product_id": "SP19",
+   "product_name": "Sách nấu ăn gia đình",
+   "category": "Sách",
+   "units": 23,
+   "orders": 22,
+   "gross": 2875000,
+   "discount": 12600,
+   "net": 2862400
+  }
+ ],
+ "trend": [
+  {
+   "bucket": "2026-10-06T08:00:00Z",
+   "net": 5667700,
+   "units": 25,
+   "orders": 9,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T08:10:00Z",
+   "net": 9744000,
+   "units": 46,
+   "orders": 20,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T08:20:00Z",
+   "net": 10023800,
+   "units": 36,
+   "orders": 18,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T08:30:00Z",
+   "net": 12309800,
+   "units": 64,
+   "orders": 23,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T08:40:00Z",
+   "net": 12176800,
+   "units": 58,
+   "orders": 23,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T08:50:00Z",
+   "net": 7232800,
+   "units": 44,
+   "orders": 14,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T09:00:00Z",
+   "net": 8352000,
+   "units": 48,
+   "orders": 21,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T09:10:00Z",
+   "net": 17484400,
+   "units": 73,
+   "orders": 24,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T09:20:00Z",
+   "net": 6337700,
+   "units": 31,
+   "orders": 19,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T09:30:00Z",
+   "net": 11858200,
+   "units": 55,
+   "orders": 25,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T09:40:00Z",
+   "net": 7075500,
+   "units": 40,
+   "orders": 15,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T09:50:00Z",
+   "net": 11255300,
+   "units": 49,
+   "orders": 20,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T10:00:00Z",
+   "net": 4203400,
+   "units": 32,
+   "orders": 16,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T10:10:00Z",
+   "net": 9154700,
+   "units": 44,
+   "orders": 21,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T10:20:00Z",
+   "net": 10279700,
+   "units": 40,
+   "orders": 21,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T10:30:00Z",
+   "net": 11868900,
+   "units": 60,
+   "orders": 25,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T10:40:00Z",
+   "net": 8141600,
+   "units": 39,
+   "orders": 20,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T10:50:00Z",
+   "net": 10192600,
+   "units": 56,
+   "orders": 23,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T11:00:00Z",
+   "net": 17275900,
+   "units": 82,
+   "orders": 29,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T11:10:00Z",
+   "net": 11011100,
+   "units": 48,
+   "orders": 23,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T11:20:00Z",
+   "net": 13381000,
+   "units": 74,
+   "orders": 31,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T11:30:00Z",
+   "net": 14720900,
+   "units": 65,
+   "orders": 29,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T11:40:00Z",
+   "net": 8000800,
+   "units": 50,
+   "orders": 26,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T11:50:00Z",
+   "net": 17223100,
+   "units": 82,
+   "orders": 31,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T12:00:00Z",
+   "net": 14244100,
+   "units": 70,
+   "orders": 32,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T12:10:00Z",
+   "net": 17779400,
+   "units": 89,
+   "orders": 35,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T12:20:00Z",
+   "net": 13998000,
+   "units": 72,
+   "orders": 36,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T12:30:00Z",
+   "net": 18635800,
+   "units": 92,
+   "orders": 40,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T12:40:00Z",
+   "net": 6677700,
+   "units": 41,
+   "orders": 20,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T12:50:00Z",
+   "net": 9632200,
+   "units": 55,
+   "orders": 25,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T13:00:00Z",
+   "net": 11120200,
+   "units": 68,
+   "orders": 32,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T13:10:00Z",
+   "net": 17469100,
+   "units": 82,
+   "orders": 37,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T13:20:00Z",
+   "net": 11628900,
+   "units": 55,
+   "orders": 23,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T13:30:00Z",
+   "net": 12048000,
+   "units": 73,
+   "orders": 26,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T13:40:00Z",
+   "net": 10195700,
+   "units": 71,
+   "orders": 25,
+   "phase": "normal"
+  },
+  {
+   "bucket": "2026-10-06T13:50:00Z",
+   "net": 14814400,
+   "units": 78,
+   "orders": 39,
+   "phase": "normal"
+  }
+ ],
+ "funnel": [
+  {
+   "step_no": 1,
+   "step": "viewed",
+   "label": "Xem sản phẩm",
+   "sessions": 3996
+  },
+  {
+   "step_no": 2,
+   "step": "carted",
+   "label": "Thêm vào giỏ",
+   "sessions": 1578
+  },
+  {
+   "step_no": 3,
+   "step": "checkout",
+   "label": "Bắt đầu thanh toán",
+   "sessions": 952
+  },
+  {
+   "step_no": 4,
+   "step": "purchased",
+   "label": "Thanh toán thành công",
+   "sessions": 841
+  }
+ ],
+ "payments": [
+  {
+   "payment_method": "bank_transfer",
+   "status": "failed",
+   "payments": 10,
+   "amount": 3510500
+  },
+  {
+   "payment_method": "card",
+   "status": "failed",
+   "payments": 24,
+   "amount": 11440900
+  },
+  {
+   "payment_method": "cod",
+   "status": "failed",
+   "payments": 7,
+   "amount": 3290000
+  },
+  {
+   "payment_method": "e_wallet",
+   "status": "failed",
+   "payments": 14,
+   "amount": 5192600
+  },
+  {
+   "payment_method": "bank_transfer",
+   "status": "success",
+   "payments": 100,
+   "amount": 44132900
+  },
+  {
+   "payment_method": "card",
+   "status": "success",
+   "payments": 169,
+   "amount": 94382800
+  },
+  {
+   "payment_method": "cod",
+   "status": "success",
+   "payments": 337,
+   "amount": 152492800
+  },
+  {
+   "payment_method": "e_wallet",
+   "status": "success",
+   "payments": 265,
+   "amount": 111278400
+  }
+ ],
+ "rules": [
+  {
+   "rank": 1,
+   "if_bought": "Nồi chiên không dầu 5L",
+   "also_bought": "Giấy nến nướng (cuộn 10m)",
+   "support": 0.0324,
+   "confidence": 0.625,
+   "lift": 7.23,
+   "baskets": 463
+  },
+  {
+   "rank": 2,
+   "if_bought": "Giấy nến nướng (cuộn 10m)",
+   "also_bought": "Nồi chiên không dầu 5L",
+   "support": 0.0324,
+   "confidence": 0.375,
+   "lift": 7.23,
+   "baskets": 463
+  },
+  {
+   "rank": 3,
+   "if_bought": "Vợt cầu lông",
+   "also_bought": "Hộp cầu lông (12 quả)",
+   "support": 0.0518,
+   "confidence": 0.6316,
+   "lift": 6.5,
+   "baskets": 463
+  },
+  {
+   "rank": 4,
+   "if_bought": "Hộp cầu lông (12 quả)",
+   "also_bought": "Vợt cầu lông",
+   "support": 0.0518,
+   "confidence": 0.5333,
+   "lift": 6.5,
+   "baskets": 463
+  },
+  {
+   "rank": 5,
+   "if_bought": "Truyện tranh thiếu nhi (tập 1)",
+   "also_bought": "Truyện tranh thiếu nhi (tập 2)",
+   "support": 0.0691,
+   "confidence": 0.6957,
+   "lift": 6.32,
+   "baskets": 463
+  },
+  {
+   "rank": 6,
+   "if_bought": "Truyện tranh thiếu nhi (tập 2)",
+   "also_bought": "Truyện tranh thiếu nhi (tập 1)",
+   "support": 0.0691,
+   "confidence": 0.6275,
+   "lift": 6.32,
+   "baskets": 463
+  },
+  {
+   "rank": 7,
+   "if_bought": "Thảm tập yoga",
+   "also_bought": "Bình nước thể thao",
+   "support": 0.0238,
+   "confidence": 0.4583,
+   "lift": 5.18,
+   "baskets": 463
+  },
+  {
+   "rank": 8,
+   "if_bought": "Bình nước thể thao",
+   "also_bought": "Thảm tập yoga",
+   "support": 0.0238,
+   "confidence": 0.2683,
+   "lift": 5.18,
+   "baskets": 463
+  },
+  {
+   "rank": 9,
+   "if_bought": "Sữa rửa mặt dịu nhẹ",
+   "also_bought": "Kem chống nắng SPF50",
+   "support": 0.0713,
+   "confidence": 0.569,
+   "lift": 4.25,
+   "baskets": 463
+  },
+  {
+   "rank": 10,
+   "if_bought": "Kem chống nắng SPF50",
+   "also_bought": "Sữa rửa mặt dịu nhẹ",
+   "support": 0.0713,
+   "confidence": 0.5323,
+   "lift": 4.25,
+   "baskets": 463
+  },
+  {
+   "rank": 11,
+   "if_bought": "Tai nghe Bluetooth",
+   "also_bought": "Cáp sạc USB-C 1m",
+   "support": 0.0691,
+   "confidence": 0.5424,
+   "lift": 3.39,
+   "baskets": 463
+  },
+  {
+   "rank": 12,
+   "if_bought": "Cáp sạc USB-C 1m",
+   "also_bought": "Tai nghe Bluetooth",
+   "support": 0.0691,
+   "confidence": 0.4324,
+   "lift": 3.39,
+   "baskets": 463
+  },
+  {
+   "rank": 13,
+   "if_bought": "Quần short kaki",
+   "also_bought": "Áo thun cotton basic",
+   "support": 0.0626,
+   "confidence": 0.4603,
+   "lift": 3,
+   "baskets": 463
+  },
+  {
+   "rank": 14,
+   "if_bought": "Áo thun cotton basic",
+   "also_bought": "Quần short kaki",
+   "support": 0.0626,
+   "confidence": 0.4085,
+   "lift": 3,
+   "baskets": 463
+  },
+  {
+   "rank": 15,
+   "if_bought": "Dầu gội thảo mộc",
+   "also_bought": "Bình nước thể thao",
+   "support": 0.0108,
+   "confidence": 0.1563,
+   "lift": 1.76,
+   "baskets": 463
+  }
+ ]
+}

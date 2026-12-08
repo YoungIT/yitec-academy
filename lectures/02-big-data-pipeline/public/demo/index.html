@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Bán hàng TMĐT · dashboard mock (dữ liệu mô phỏng)</title>
+<style>
+:root {
+  --color-bg: #f6f7f9; --color-panel: #ffffff; --color-fg: #1a1f29; --color-fg-muted: #5b6474;
+  --color-border-line: #e1e4ea; --color-ok: #0aac23; --color-warn: #a86400; --color-bad: #dc3c3d;
+  --font-anthropic-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-anthropic-serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --cds-font-size-caption: .8125rem; --cds-font-size-body: .9375rem; --cds-font-size-heading: 1.125rem; --cds-font-size-title: 2rem;
+  --cds-font-weight-medium: 600;
+  --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 16px; --cds-gap-xl: 32px;
+  --cds-pad-lg: 16px; --cds-radius: 10px;
+  --cds-chart-muted: #98a1b0; --cds-chart-grid: #eceef2; --cds-chart-axis: #c3c8d1; --cds-chart-reference: #5b6474;
+  --cds-text-secondary: #5b6474; --cds-surface-popover: #ffffff; --cds-border: #dde1e7; --cds-shadow-popover: 0 6px 20px rgba(20, 30, 50, .12);
+  --color-mock-bg: #fff6e5; --color-mock-border: #f0c873;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #12151b; --color-panel: #1a1e26; --color-fg: #e9ecf1; --color-fg-muted: #a1a9b6;
+    --color-border-line: #2b313c; --color-ok: #3ccf52; --color-warn: #f2a600; --color-bad: #f06060;
+    --cds-chart-muted: #6b7484; --cds-chart-grid: #252a33; --cds-chart-axis: #3a414d; --cds-chart-reference: #a1a9b6;
+    --cds-text-secondary: #a1a9b6; --cds-surface-popover: #222733; --cds-border: #353c48; --cds-shadow-popover: 0 6px 20px rgba(0, 0, 0, .45);
+    --color-mock-bg: #2b2414; --color-mock-border: #6b5320;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body);
+  padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 1180px; margin: 0 auto; display: grid; gap: var(--cds-gap-xl); }
+.topbar { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md) var(--cds-gap-lg); align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted);
+  padding-bottom: var(--cds-gap-md); border-bottom: 1px solid var(--color-border-line); }
+.topbar label { display: inline-flex; align-items: center; gap: 6px; }
+.topbar .spacer { flex: 1; }
+.page-top { display: grid; gap: var(--cds-gap-md); }
+.mock-banner { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 10px 14px; border: 1px solid var(--color-mock-border);
+  border-radius: var(--cds-radius); background: var(--color-mock-bg); color: var(--color-fg); font-size: var(--cds-font-size-caption); line-height: 1.5; }
+.mock-banner strong { color: var(--color-warn); font-weight: var(--cds-font-weight-medium); }
+.banner { font-size: var(--cds-font-size-caption); color: var(--color-bad); }
+.dash-select { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background-color: var(--color-panel);
+  border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 10px; max-width: 100%; }
+.dash-skeleton { color: transparent !important; background: var(--color-border-line); border-radius: 4px; }
+span.dash-skeleton, b.dash-skeleton { display: inline-block; min-width: 3em; }
+.dash-skeleton > * { visibility: hidden; }
+code { font-size: .92em; }
+
+.ec{display:grid;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg);min-width:0}
+.ec p{margin:0}
+.ec-eyebrow{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);letter-spacing:.04em;text-transform:uppercase}
+.ec-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);line-height:1.15;margin:.25em 0 .35em;text-wrap:balance}
+.ec-lede{max-width:68ch;line-height:1.55;font-size:var(--cds-font-size-body)}
+.ec-lede b,.ec-text b{font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
+.ec-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:var(--cds-gap-md)}
+.ec-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0;display:grid;gap:var(--cds-gap-xs);align-content:start}
+.ec-kpi-label{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ec-kpi-value{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.ec-kpi-sub{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.45}
+.ec-window{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.ec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:var(--cds-gap-xl)}
+.ec-section{display:grid;gap:var(--cds-gap-md);align-content:start;min-width:0}
+.ec-section h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0;text-wrap:balance}
+.ec-hint{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.45;max-width:70ch}
+.ec-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:center}
+.ec-seg{display:inline-flex;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden}
+.ec-seg button,.ec-link{font:inherit;font-size:var(--cds-font-size-caption);border:0;background:transparent;color:var(--color-fg-muted);padding:6px 12px;cursor:pointer}
+.ec-seg button[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg)}
+.ec-link{text-decoration:underline;padding:6px 4px}
+.ec button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.ec-chart{position:relative;min-width:0;min-height:120px}
+.ec-chart.tall{min-height:300px}
+.ec-chart svg{display:block;width:100%;overflow:visible}
+.ec-chart svg text{font-family:var(--font-anthropic-sans);font-size:12px;fill:var(--cds-text-secondary)}
+.ec-bars{display:grid;gap:6px}
+.ec-bar-row{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:var(--cds-gap-sm);align-items:center;font:inherit;color:inherit;background:transparent;border:0;padding:3px 4px;border-radius:var(--cds-radius);text-align:left;width:100%}
+button.ec-bar-row{cursor:pointer}
+button.ec-bar-row:hover,button.ec-bar-row[aria-pressed="true"]{background:var(--color-bg)}
+button.ec-bar-row[aria-pressed="true"] .ec-bar-name{font-weight:var(--cds-font-weight-medium)}
+.ec-bar-label{display:grid;min-width:0}
+.ec-bar-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--cds-font-size-body)}
+.ec-bar-meta{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec-bar-meta.warn{color:var(--color-warn);font-weight:var(--cds-font-weight-medium);white-space:normal}
+.ec-bar-track{display:flex;align-items:center;gap:2px;min-width:0}
+.ec-bar{height:16px;display:block;flex:none;min-width:2px}
+.ec-bar.end{border-radius:0 4px 4px 0}
+.ec-bar-val{margin-left:8px;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--color-fg)}
+.ec-bar-val .muted{color:var(--color-fg-muted)}
+@media (max-width:600px){.ec-bar-row{grid-template-columns:minmax(0,1fr);gap:2px}}
+.ec-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:8px 10px;font-size:12px;line-height:1.5;color:var(--color-fg);white-space:nowrap;z-index:3;display:grid;gap:1px}
+.ec-tip strong{font-weight:var(--cds-font-weight-medium)}
+.ec-tip span{color:var(--cds-text-secondary)}
+.ec-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);list-style:none;margin:0;padding:0}
+.ec-legend li{display:inline-flex;align-items:center;gap:6px}
+.ec-sw{width:10px;height:10px;border-radius:3px;display:inline-block;background:var(--cds-chart-muted)}
+.ec-sw.ok{background:var(--color-ok)}
+.ec-sw.bad{background:var(--color-bad)}
+.ec-err{font-size:var(--cds-font-size-caption);color:var(--color-bad)}
+.ec-table-wrap{overflow-x:auto;min-width:0}
+.ec-table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.ec-table th,.ec-table td{padding:7px 10px;border-bottom:1px solid var(--color-border-line);text-align:left;vertical-align:top}
+.ec-table th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);white-space:nowrap}
+.ec-table td.num,.ec-table th.num{text-align:right;white-space:nowrap}
+.ec-text{line-height:1.6;max-width:70ch}
+.ec-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);list-style:none;margin:0;padding:0}
+.ec-chain li{display:inline-flex;align-items:center;gap:6px}
+.ec-chain li+li::before{content:"→";color:var(--color-fg-muted)}
+.ec-chain span{border:1px solid var(--color-border-line);border-radius:999px;padding:3px 10px;color:var(--color-fg)}
+.ec-chain li:last-child span{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.ec details{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.55}
+.ec summary{cursor:pointer;color:var(--color-fg)}
+.ec details ul{margin:.5em 0 0;padding-left:1.2em;display:grid;gap:4px;max-width:75ch}
+</style>
+<script src="vendor/d3.v7.9.0.min.js"></script>
+<script>
+// Lớp dữ liệu nhỏ: tải JSON tĩnh (mock) từ data/, tính các phép tính phụ (calc) và vẽ lại các phần tử data-draw.
+(() => {
+  const calcs = {}, draws = {}, cache = new Map();
+  let payload = null, status = 'loading', message = null;
+  const runDraw = name => {
+    for (const el of document.querySelectorAll(`[data-draw="${name}"]`)) {
+      try { draws[name](el); } catch (e) { console.error('Vẽ', name, e); }
+    }
+  };
+  window.dash = {
+    colors: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+    calc(id, o) { calcs[id] = o; },
+    data(id) {
+      if (status !== 'ok') return {status, data: calcs[id] ? null : [], message};
+      if (!calcs[id]) return {status: 'ok', data: payload[id] || []};
+      if (!cache.has(id)) {
+        try { cache.set(id, {status: 'ok', data: calcs[id].fn(...calcs[id].inputs.map(i => dash.data(i).data))}); }
+        catch (e) { console.error('Tính', id, e); cache.set(id, {status: 'error', data: null, message: e.message}); }
+      }
+      return cache.get(id);
+    },
+    draw(name, fn) { if (fn) draws[name] = fn; else if (draws[name]) runDraw(name); },
+    _set(next, st, msg) { if (next) payload = next; status = payload ? 'ok' : st; message = msg; cache.clear(); for (const n of Object.keys(draws)) runDraw(n); },
+  };
+})();
+</script>
+</head>
+<body>
+<div class="page">
+<div class="page-top">
+<p class="mock-banner" role="note"><strong>Dữ liệu mô phỏng (mock) — không phải số liệu thật từ pipeline.</strong><span>Mọi con số trên trang này do một script sinh ngẫu nhiên với seed cố định, chỉ để minh họa giao diện dashboard.</span></p>
+<div class="topbar">
+  <label for="run-select">Lần chạy mock</label><select id="run-select" class="dash-select" aria-label="Chọn lần chạy mock"></select>
+  <span class="spacer"></span>
+  <span id="updated">Đang tải…</span>
+</div>
+<p class="banner" id="banner" role="alert" hidden></p>
+</div>
+<div class="ec" lang="vi">
+  <header id="tong-quan">
+    <p class="ec-eyebrow">Lần chạy <span data-draw="h-run">—</span> · dữ liệu mock · <span data-draw="h-range">—</span> giờ mô phỏng (UTC)</p>
+    <h1 class="ec-title">Bán hàng thương mại điện tử</h1>
+    <p class="ec-lede">Trong <b data-draw="lede-span" class="dash-skeleton">—</b> mô phỏng, cửa hàng giả định thu <b data-draw="lede-net" data-source="summary" data-field="net_revenue" data-row="0" class="dash-skeleton">—</b> sau giảm giá từ <b data-draw="lede-orders" data-source="summary" data-field="orders" data-row="0" class="dash-skeleton">—</b> đơn hợp lệ. Nhóm <b data-draw="lede-cat" class="dash-skeleton">—</b> mang về <b data-draw="lede-share" data-source="top_category" data-field="share" data-row="0" class="dash-skeleton">—</b> doanh thu, còn mặt hàng bán nhiều nhất là <b data-draw="lede-best" class="dash-skeleton">—</b> với <b data-draw="lede-best-units" data-source="products" data-field="units" data-row="0" class="dash-skeleton">—</b> cái.</p>
+  </header>
+
+  <section class="ec-section" id="chi-so" aria-label="Chỉ số tổng quan">
+    <p class="ec-window">Toàn kỳ mô phỏng · chỉ tính đơn hợp lệ (trạng thái placed)</p>
+    <div class="ec-kpis">
+      <div class="ec-card" id="kpi-doanh-thu">
+        <p class="ec-kpi-label">Doanh thu sau giảm giá</p>
+        <p class="ec-kpi-value"><span data-draw="k-net" data-source="summary" data-field="net_revenue" data-row="0" class="dash-skeleton">—</span></p>
+        <p class="ec-kpi-sub">Gộp <span data-draw="k-gross" data-source="summary" data-field="gross_revenue" data-row="0" class="dash-skeleton">—</span>, giảm giá <span data-draw="k-disc" data-source="summary" data-field="discount" data-row="0" class="dash-skeleton">—</span></p>
+      </div>
+      <div class="ec-card" id="kpi-don">
+        <p class="ec-kpi-label">Đơn hàng hợp lệ</p>
+        <p class="ec-kpi-value"><span data-draw="k-orders" data-source="summary" data-field="orders" data-row="0" class="dash-skeleton">—</span></p>
+        <p class="ec-kpi-sub">Không tính <span data-draw="k-cancel" data-source="summary" data-field="cancelled_orders" data-row="0" class="dash-skeleton">—</span> đơn đã hủy</p>
+      </div>
+      <div class="ec-card" id="kpi-san-pham">
+        <p class="ec-kpi-label">Sản phẩm đã bán</p>
+        <p class="ec-kpi-value"><span data-draw="k-units" data-source="summary" data-field="units" data-row="0" class="dash-skeleton">—</span></p>
+        <p class="ec-kpi-sub">Tổng số lượng trên các dòng của đơn hợp lệ</p>
+      </div>
+      <div class="ec-card" id="kpi-aov">
+        <p class="ec-kpi-label">Giá trị đơn trung bình (AOV)</p>
+        <p class="ec-kpi-value"><span data-draw="k-aov" data-source="summary" data-field="aov" data-row="0" class="dash-skeleton">—</span></p>
+        <p class="ec-kpi-sub">Doanh thu sau giảm giá ÷ số đơn hợp lệ</p>
+      </div>
+      <div class="ec-card" id="kpi-phien">
+        <p class="ec-kpi-label">Phiên mua sắm</p>
+        <p class="ec-kpi-value"><span data-draw="k-sessions" data-source="summary" data-field="sessions" data-row="0" class="dash-skeleton">—</span></p>
+        <p class="ec-kpi-sub"><span data-draw="k-conv" data-source="funnel_steps" data-field="overall" data-where="step=purchased" class="dash-skeleton">—</span> phiên xem hàng đi tới thanh toán thành công</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ec-section" id="top-san-pham">
+    <h2>Top 10 mặt hàng <span data-by="units">theo số lượng bán</span><span data-by="net" hidden>theo doanh thu sau giảm giá</span></h2>
+    <div class="ec-controls">
+      <div class="ec-seg" role="group" aria-label="Xếp hạng theo">
+        <button type="button" id="by-units" data-set-by="units" aria-pressed="true">Số lượng</button>
+        <button type="button" id="by-net" data-set-by="net" aria-pressed="false">Doanh thu</button>
+      </div>
+      <select class="dash-select" id="cat-select" data-draw="cat-select" data-source="categories" aria-label="Nhóm hàng"></select>
+    </div>
+    <ul class="ec-legend" aria-label="Màu theo nhóm hàng">
+      <li><i class="ec-sw" data-cat="Điện tử"></i>Điện tử</li>
+      <li><i class="ec-sw" data-cat="Thời trang"></i>Thời trang</li>
+      <li><i class="ec-sw" data-cat="Gia dụng"></i>Gia dụng</li>
+      <li><i class="ec-sw" data-cat="Sách"></i>Sách</li>
+      <li><i class="ec-sw" data-cat="Làm đẹp"></i>Làm đẹp</li>
+      <li><i class="ec-sw" data-cat="Thể thao"></i>Thể thao</li>
+    </ul>
+    <div class="ec-chart tall dash-skeleton" id="top-chart" data-draw="top" data-source="products"></div>
+    <p class="ec-hint">Mặt hàng bán nhiều chưa chắc mang về nhiều tiền: chuyển giữa Số lượng và Doanh thu để thấy thứ hạng đổi thế nào. Khi bằng nhau, xếp theo chỉ số còn lại rồi theo mã sản phẩm.</p>
+  </section>
+
+  <section class="ec-section" id="xu-huong">
+    <h2>Doanh thu sau giảm giá mỗi 10 phút (triệu ₫)</h2>
+    <div class="ec-chart dash-skeleton" id="trend-rev-chart" data-draw="trend-rev" data-source="trend" style="min-height:230px"></div>
+    <h2>Đơn hợp lệ mỗi 10 phút</h2>
+    <div class="ec-chart dash-skeleton" id="trend-orders-chart" data-draw="trend-orders" data-source="trend" style="min-height:130px"></div>
+    <p class="ec-hint">Dải tô đậm là giai đoạn khuyến mãi trong kịch bản mock: lần chạy mock-flash-sale có 90 phút giảm giá 25% với lượt truy cập gấp khoảng 3,4 lần; mock-demo là một ngày bình thường, không có khuyến mãi. Rê chuột lên biểu đồ để xem từng mốc 10 phút.</p>
+  </section>
+
+  <div class="ec-grid">
+    <section class="ec-section" id="nhom-hang">
+      <h2>Đóng góp theo nhóm hàng</h2>
+      <p class="ec-hint">Doanh thu sau giảm giá và tỷ trọng. Bấm một nhóm để lọc Top 10 ở trên. <button type="button" class="ec-link" id="cat-reset" hidden>Xem tất cả nhóm</button></p>
+      <div class="ec-chart dash-skeleton" id="cat-chart" data-draw="cats" data-source="categories"></div>
+    </section>
+
+    <section class="ec-section" id="pheu">
+      <h2>Phễu mua sắm (đếm theo phiên)</h2>
+      <p class="ec-hint">Một phiên chỉ được tính ở một bước khi đã qua các bước trước. Số dưới mỗi bước là tỷ lệ đi tiếp từ bước liền trước.</p>
+      <div class="ec-chart dash-skeleton" id="funnel-chart" data-draw="funnel" data-source="funnel funnel_steps"></div>
+    </section>
+  </div>
+
+  <div class="ec-grid">
+    <section class="ec-section" id="thanh-toan">
+      <h2>Thanh toán theo phương thức</h2>
+      <ul class="ec-legend" aria-label="Trạng thái thanh toán">
+        <li><i class="ec-sw ok"></i>Thành công</li>
+        <li><i class="ec-sw bad"></i>Thất bại</li>
+      </ul>
+      <div class="ec-chart dash-skeleton" id="pay-chart" data-draw="pay" data-source="payments payment_methods"></div>
+      <p class="ec-hint">Thanh toán thất bại là trạng thái nghiệp vụ của giao dịch, không phải lỗi hệ thống.</p>
+    </section>
+
+    <section class="ec-section" id="mua-cung">
+      <h2>Thường được mua cùng nhau</h2>
+      <p class="ec-text">Trong các đơn có <b data-draw="rule-a" class="dash-skeleton">—</b>, <b data-draw="rule-conf" data-source="rules" data-field="confidence" data-row="0" class="dash-skeleton">—</b> có thêm <b data-draw="rule-b" class="dash-skeleton">—</b>, cao gấp <b data-draw="rule-lift" data-source="rules" data-field="lift" data-row="0" class="dash-skeleton">—</b> lần so với khi hai món được mua độc lập.</p>
+      <div class="ec-table-wrap">
+        <table class="ec-table" data-source="rules" data-row-key="rank">
+          <thead><tr><th data-field="if_bought">Nếu đơn có</th><th data-field="also_bought">Thường có thêm</th><th class="num" data-field="confidence">Độ tin cậy</th><th class="num" data-field="lift">Lift</th><th class="num" data-field="support">Support</th></tr></thead>
+          <tbody data-draw="rules-body"></tbody>
+        </table>
+      </div>
+      <p class="ec-hint">Các cặp này được cài sẵn khi sinh dữ liệu mock và đếm trên các đơn hợp lệ có từ 2 sản phẩm trở lên; ở pipeline thật, luật được khai phá bằng FP-Growth (Spark MLlib). Lift lớn hơn 1 nghĩa là hai món đi cùng nhau thường hơn ngẫu nhiên; đây là gợi ý cho combo hay bán chéo, không phải quan hệ nhân quả.</p>
+    </section>
+  </div>
+
+  <section class="ec-section" id="pipeline">
+    <h2>Số liệu này đến từ đâu</h2>
+    <p class="ec-text">Không đến từ pipeline nào cả: trang này là bản mock. Một script nhỏ (<code>scripts/make-mock-dashboard-data.mjs</code>) mô phỏng phiên mua sắm, đơn hàng và thanh toán với seed cố định, cộng chúng lại theo đúng định nghĩa của dashboard thật, rồi lưu thành tệp JSON tĩnh có cùng cấu trúc với API của web demo.</p>
+    <ol class="ec-chain" aria-label="Đường đi của dữ liệu trên trang mock này">
+      <li><span>Script sinh dữ liệu mock</span></li>
+      <li><span>Tệp JSON tĩnh</span></li>
+      <li><span>Trang này</span></li>
+    </ol>
+    <p class="ec-text">Ở pipeline thật, số liệu của dashboard đi theo đường dưới đây:</p>
+    <ol class="ec-chain" aria-label="Đường đi của dữ liệu trong pipeline thật">
+      <li><span>Bộ sinh dữ liệu</span></li>
+      <li><span>Kafka</span></li>
+      <li><span>Spark Structured Streaming</span></li>
+      <li><span>PostgreSQL</span></li>
+      <li><span>Dashboard</span></li>
+    </ol>
+    <p class="ec-text">Kịch bản mock giả định bộ sinh đã gửi <b data-draw="p-sent" data-source="summary" data-field="events_sent" data-row="0" class="dash-skeleton">—</b> sự kiện vào Kafka qua <b data-draw="p-rounds" class="dash-skeleton">—</b> lần gửi, với tốc độ <b data-draw="p-rate" data-source="summary" data-field="send_rate" data-row="0" class="dash-skeleton">—</b> sự kiện/giây; Spark đọc từng đợt 5 giây, chuẩn hóa, loại bản trùng, bản lỗi và bản đến quá muộn, rồi ghi <b data-draw="p-clean" data-source="summary" data-field="clean_rows" data-row="0" class="dash-skeleton">—</b> dòng sạch vào PostgreSQL; độ trễ từ lúc gửi tới lúc nằm trong PostgreSQL là p50 <b data-draw="p-p50" data-source="summary" data-field="latency_p50_s" data-row="0" class="dash-skeleton">—</b> giây, p95 <b data-draw="p-p95" data-source="summary" data-field="latency_p95_s" data-row="0" class="dash-skeleton">—</b> giây. Đây là số minh họa, không phải số đo.</p>
+    <p class="ec-hint">Dashboard thật đọc thẳng các bảng mà Spark ghi vào PostgreSQL (<code>order_lines</code>, <code>sales_minute</code>, <code>session_events</code>, <code>payments</code>, <code>association_rules</code>) qua một máy chủ nhỏ, và tự làm mới mỗi 10 giây trong lúc pipeline chạy. Bản mock chỉ đọc <code>data/runs.json</code> và <code>data/&lt;lần chạy&gt;.json</code>, không kết nối máy chủ hay cơ sở dữ liệu nào.</p>
+    <details>
+      <summary>Cách tính các chỉ số</summary>
+      <ul>
+        <li>Script mock tính mọi chỉ số từ các đơn hàng giả lập theo đúng các định nghĩa dưới đây, nên các con số khớp nhau (tổng theo sản phẩm hay theo mốc 10 phút bằng tổng chung), nhưng không phản ánh bất kỳ lần chạy thật nào.</li>
+        <li>Đơn hợp lệ là đơn có trạng thái placed. Đơn đã hủy không tính vào doanh thu, số đơn hay số lượng.</li>
+        <li>Doanh thu gộp = số lượng × đơn giá. Doanh thu sau giảm giá = doanh thu gộp − giảm giá của dòng hàng.</li>
+        <li>AOV = doanh thu sau giảm giá ÷ số đơn hợp lệ.</li>
+        <li>Phễu đếm phiên có xem hàng, rồi lần lượt phiên đã thêm vào giỏ, bắt đầu thanh toán và có đơn được thanh toán thành công.</li>
+        <li>Ở pipeline thật, sự kiện trùng event_id chỉ được tính một lần và sự kiện đến trễ hơn 10 phút so với watermark bị loại. Bản mock không mô phỏng từng sự kiện qua bước này; số sự kiện đã gửi và số dòng sạch ở trên chỉ là ước lượng minh họa.</li>
+        <li>Support là tỷ lệ giỏ hàng chứa cả hai món. Độ tin cậy là tỷ lệ đơn có món thứ hai trong số đơn có món thứ nhất. Lift là độ tin cậy chia cho tỷ lệ chung của món thứ hai.</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<script>
+window.ec = (() => {
+  const loc = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency: ['', ' ₫']});
+  const int = loc.format(',d'), pct = loc.format('.1%'), dec1 = loc.format(',.1f'), dec2 = loc.format(',.2f');
+  const money = v => { v = +v; if (Math.abs(v) >= 1e9) return dec2(v / 1e9) + ' tỷ ₫'; if (Math.abs(v) >= 1e6) return dec1(v / 1e6) + ' triệu ₫'; return int(v) + ' ₫'; };
+  const moneyFull = v => int(Math.round(+v)) + ' ₫';
+  const CATS = ['Điện tử', 'Thời trang', 'Gia dụng', 'Sách', 'Làm đẹp', 'Thể thao'];
+  const catColor = c => dash.colors[Math.max(0, CATS.indexOf(c)) % dash.colors.length];
+  const state = {by: 'units', cat: ''};
+  function ready(el, d) {
+    el.classList.toggle('dash-skeleton', d.status === 'loading');
+    if (d.status === 'ok' && d.data && (!Array.isArray(d.data) || d.data.length)) return true;
+    if (d.status === 'error') { const s = document.createElement('span'); s.className = 'ec-err'; s.textContent = 'Không tải được phần dữ liệu này.'; el.replaceChildren(s); }
+    else if (!['TBODY', 'SELECT'].includes(el.tagName)) el.textContent = '—';
+    return false;
+  }
+  function text(name, id, fn) { dash.draw(name, el => { const d = dash.data(id); if (!ready(el, d)) return; el.textContent = fn(d.data); }); }
+  function mark(node, m) { if (m) for (const [k, v] of Object.entries(m)) node.setAttribute(k, v); return node; }
+  function parts(node, list) { for (const p of list) { const s = document.createElement('span'); s.textContent = p.text; if (p.cls) s.className = p.cls; mark(s, p.mark); node.append(s); } return node; }
+  function makeTip(el) { const t = document.createElement('div'); t.className = 'ec-tip'; t.hidden = true; return t; }
+  function showTip(el, tip, lines, x, y) {
+    tip.replaceChildren(...lines.map((l, i) => { const s = document.createElement(i ? 'span' : 'strong'); s.textContent = l; return s; }));
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, W = el.clientWidth;
+    tip.style.left = Math.max(0, Math.min(x + 14, W - w)) + 'px';
+    tip.style.top = Math.max(0, y - h - 10) + 'px';
+  }
+  function bars(el, items, {max, onClick} = {}) {
+    const m = max ?? (d3.max(items, i => d3.sum(i.segments, s => s.value)) || 1);
+    const list = document.createElement('div'); list.className = 'ec-bars';
+    const tip = makeTip(el);
+    for (const it of items) {
+      const row = document.createElement(onClick ? 'button' : 'div');
+      row.className = 'ec-bar-row';
+      if (onClick) { row.type = 'button'; row.setAttribute('aria-pressed', String(!!it.active)); row.addEventListener('click', () => onClick(it)); }
+      const lab = document.createElement('div'); lab.className = 'ec-bar-label';
+      const nm = document.createElement('span'); nm.className = 'ec-bar-name'; nm.textContent = it.label; lab.append(nm);
+      if (it.meta) { const mt = parts(document.createElement('span'), it.meta); mt.className = 'ec-bar-meta' + (it.metaWarn ? ' warn' : ''); lab.append(mt); }
+      const track = document.createElement('div'); track.className = 'ec-bar-track';
+      it.segments.forEach((s, i) => { if (!s.value) return; const b = document.createElement('span'); b.className = 'ec-bar' + (i === it.segments.length - 1 ? ' end' : ''); b.style.width = (s.value / m * 62) + '%'; b.style.background = s.color; track.append(b); });
+      const val = parts(document.createElement('span'), it.value); val.className = 'ec-bar-val'; track.append(val);
+      row.append(lab, track);
+      if (it.tip) {
+        const box = () => el.getBoundingClientRect();
+        row.addEventListener('mousemove', e => { const b = box(); showTip(el, tip, it.tip, e.clientX - b.left, e.clientY - b.top); });
+        row.addEventListener('focus', () => { const b = box(), r = row.getBoundingClientRect(); showTip(el, tip, it.tip, r.left - b.left + r.width * 0.4, r.top - b.top); });
+        row.addEventListener('mouseleave', () => { tip.hidden = true; });
+        row.addEventListener('blur', () => { tip.hidden = true; });
+      }
+      list.append(row);
+    }
+    el.replaceChildren(list, tip);
+  }
+  return {int, pct, dec1, money, moneyFull, CATS, catColor, state, ready, text, mark, parts, makeTip, showTip, bars};
+})();
+
+for (const sw of document.querySelectorAll('.ec-sw[data-cat]')) sw.style.background = ec.catColor(sw.getAttribute('data-cat'));
+</script>
+
+<script>
+dash.calc('categories', {
+  inputs: ['products'],
+  title: 'Doanh thu theo nhóm hàng',
+  description: 'Cộng số lượng và doanh thu sau giảm giá của các sản phẩm trong từng nhóm; tỷ trọng là doanh thu nhóm chia tổng doanh thu.',
+  fn: (products) => {
+    const groups = new Map();
+    for (const p of products) {
+      const g = groups.get(p.category) || {category: p.category, units: 0, net: 0};
+      g.units += Number(p.units); g.net += Number(p.net);
+      groups.set(p.category, g);
+    }
+    const rows = [...groups.values()];
+    const total = rows.reduce((s, r) => s + r.net, 0);
+    for (const r of rows) r.share = total ? r.net / total : 0;
+    return rows.sort((a, b) => b.net - a.net);
+  }
+});
+dash.calc('top_category', {
+  inputs: ['categories'],
+  title: 'Nhóm hàng dẫn đầu doanh thu',
+  description: 'Nhóm có doanh thu sau giảm giá lớn nhất và tỷ trọng của nó.',
+  fn: (categories) => categories.slice(0, 1)
+});
+dash.calc('funnel_steps', {
+  inputs: ['funnel'],
+  title: 'Tỷ lệ chuyển đổi của phễu',
+  description: 'Tỷ lệ đi tiếp = số phiên ở bước này chia số phiên ở bước trước; tỷ lệ chung = số phiên ở bước này chia số phiên xem hàng.',
+  fn: (funnel) => {
+    const rows = funnel.map(r => ({step_no: Number(r.step_no), step: r.step, label: r.label, sessions: Number(r.sessions)})).sort((a, b) => a.step_no - b.step_no);
+    rows.forEach((r, i) => {
+      r.conversion = i ? r.sessions / rows[i - 1].sessions : null;
+      r.drop = i ? 1 - r.conversion : null;
+      r.overall = rows[0].sessions ? r.sessions / rows[0].sessions : null;
+    });
+    const maxDrop = Math.max(...rows.slice(1).map(r => r.drop));
+    for (const r of rows) r.biggest_drop = r.drop === maxDrop;
+    return rows;
+  }
+});
+dash.calc('payment_methods', {
+  inputs: ['payments'],
+  title: 'Tỷ lệ thanh toán thành công theo phương thức',
+  description: 'Số giao dịch thành công và thất bại của từng phương thức; tỷ lệ thành công = thành công chia tổng giao dịch.',
+  fn: (payments) => {
+    const names = {cod: 'COD (tiền mặt)', card: 'Thẻ', e_wallet: 'Ví điện tử', bank_transfer: 'Chuyển khoản'};
+    const groups = new Map();
+    for (const p of payments) {
+      const g = groups.get(p.payment_method) || {payment_method: p.payment_method, label: names[p.payment_method] || p.payment_method, success: 0, failed: 0};
+      if (p.status === 'success') g.success += Number(p.payments); else g.failed += Number(p.payments);
+      groups.set(p.payment_method, g);
+    }
+    const rows = [...groups.values()];
+    for (const r of rows) { r.total = r.success + r.failed; r.rate = r.total ? r.success / r.total : null; }
+    return rows.sort((a, b) => b.total - a.total);
+  }
+});
+</script>
+
+<script>
+ec.text('lede-net', 'summary', d => ec.money(d[0].net_revenue));
+ec.text('lede-orders', 'summary', d => ec.int(d[0].orders));
+ec.text('lede-cat', 'top_category', d => d[0].category);
+ec.text('lede-share', 'top_category', d => ec.pct(d[0].share));
+ec.text('lede-best', 'products', d => d[0].product_name);
+ec.text('lede-best-units', 'products', d => ec.int(d[0].units));
+ec.text('k-net', 'summary', d => ec.money(d[0].net_revenue));
+ec.text('k-gross', 'summary', d => ec.money(d[0].gross_revenue));
+ec.text('k-disc', 'summary', d => ec.money(d[0].discount));
+ec.text('k-orders', 'summary', d => ec.int(d[0].orders));
+ec.text('k-cancel', 'summary', d => ec.int(d[0].cancelled_orders));
+ec.text('k-units', 'summary', d => ec.int(d[0].units));
+ec.text('k-aov', 'summary', d => ec.moneyFull(d[0].aov));
+ec.text('k-sessions', 'summary', d => ec.int(d[0].sessions));
+ec.text('k-conv', 'funnel_steps', d => ec.pct(d.find(r => r.step === 'purchased').overall));
+ec.text('p-sent', 'summary', d => d[0].events_sent == null ? 'không rõ số' : ec.int(d[0].events_sent));
+ec.text('p-rounds', 'summary', d => ec.int(d[0].send_rounds));
+ec.text('h-run', 'summary', d => d[0].run_id);
+ec.text('h-range', 'summary', d => d[0].t_min ? d3.utcFormat('%d/%m/%Y %H:%M')(new Date(d[0].t_min)) + '–' + d3.utcFormat('%H:%M')(new Date(d[0].t_max)) : 'chưa có sự kiện');
+ec.text('lede-span', 'summary', d => { const m = d[0].t_min ? (new Date(d[0].t_max) - new Date(d[0].t_min)) / 60000 : 0; return m >= 90 ? ec.dec1(m / 60) + ' giờ' : ec.int(Math.round(m)) + ' phút'; });
+ec.text('p-rate', 'summary', d => d[0].send_rate == null ? '—' : ec.int(d[0].send_rate));
+ec.text('p-clean', 'summary', d => ec.int(d[0].clean_rows));
+ec.text('p-p50', 'summary', d => ec.dec1(d[0].latency_p50_s));
+ec.text('p-p95', 'summary', d => ec.dec1(d[0].latency_p95_s));
+ec.text('rule-a', 'rules', d => d[0].if_bought);
+ec.text('rule-b', 'rules', d => d[0].also_bought);
+ec.text('rule-conf', 'rules', d => ec.pct(d[0].confidence));
+ec.text('rule-lift', 'rules', d => ec.dec1(d[0].lift));
+
+function ecRedrawFilters() {
+  for (const b of document.querySelectorAll('[data-set-by]')) b.setAttribute('aria-pressed', String(b.getAttribute('data-set-by') === ec.state.by));
+  for (const s of document.querySelectorAll('[data-by]')) s.hidden = s.getAttribute('data-by') !== ec.state.by;
+  for (const r of document.querySelectorAll('#cat-reset')) r.hidden = !ec.state.cat;
+  dash.draw('top'); dash.draw('cats'); dash.draw('cat-select');
+}
+for (const b of document.querySelectorAll('[data-set-by]')) b.addEventListener('click', () => { ec.state.by = b.getAttribute('data-set-by'); ecRedrawFilters(); });
+for (const r of document.querySelectorAll('#cat-reset')) r.addEventListener('click', () => { ec.state.cat = ''; ecRedrawFilters(); });
+
+dash.draw('cat-select', sel => {
+  const d = dash.data('categories');
+  sel.replaceChildren(new Option('Tất cả nhóm hàng', ''), ...(d.status === 'ok' && d.data ? d.data : []).map(r => new Option(r.category, r.category)));
+  sel.value = ec.state.cat;
+  sel.onchange = () => { ec.state.cat = sel.value; ecRedrawFilters(); };
+});
+
+dash.draw('top', el => {
+  const d = dash.data('products');
+  if (!ec.ready(el, d)) return;
+  const by = ec.state.by, cat = ec.state.cat;
+  const rows = d.data.filter(r => !cat || r.category === cat)
+    .map(r => ({...r, units: +r.units, net: +r.net, gross: +r.gross, orders: +r.orders}))
+    .sort((a, b) => by === 'units'
+      ? (b.units - a.units || b.net - a.net || a.product_id.localeCompare(b.product_id))
+      : (b.net - a.net || b.units - a.units || a.product_id.localeCompare(b.product_id)))
+    .slice(0, 10);
+  const where = r => ({'data-source': 'products', 'data-where': 'product_id=' + r.product_id});
+  ec.bars(el, rows.map(r => ({
+    label: r.product_name,
+    meta: [{text: r.product_id + ' · ' + r.category}],
+    segments: [{value: r[by], color: ec.catColor(r.category)}],
+    value: by === 'units'
+      ? [{text: ec.int(r.units), mark: {...where(r), 'data-field': 'units'}}, {text: ' cái · ', cls: 'muted'}, {text: ec.money(r.net), cls: 'muted', mark: {...where(r), 'data-field': 'net'}}]
+      : [{text: ec.money(r.net), mark: {...where(r), 'data-field': 'net'}}, {text: ' · ', cls: 'muted'}, {text: ec.int(r.units), cls: 'muted', mark: {...where(r), 'data-field': 'units'}}, {text: ' cái', cls: 'muted'}],
+    tip: [r.product_name, r.category + ' · ' + r.product_id, 'Số lượng bán: ' + ec.int(r.units), 'Doanh thu sau giảm giá: ' + ec.moneyFull(r.net), 'Doanh thu gộp: ' + ec.moneyFull(r.gross), 'Số đơn: ' + ec.int(r.orders)]
+  })));
+});
+
+dash.draw('cats', el => {
+  const d = dash.data('categories');
+  if (!ec.ready(el, d)) return;
+  ec.bars(el, d.data.map(r => ({
+    label: r.category,
+    active: ec.state.cat === r.category,
+    meta: [{text: ec.int(r.units) + ' sản phẩm đã bán', mark: {'data-source': 'categories', 'data-where': 'category=' + r.category, 'data-field': 'units'}}],
+    segments: [{value: r.net, color: ec.catColor(r.category)}],
+    value: [{text: ec.money(r.net), mark: {'data-source': 'categories', 'data-where': 'category=' + r.category, 'data-field': 'net'}}, {text: ' · ', cls: 'muted'}, {text: ec.pct(r.share), cls: 'muted', mark: {'data-source': 'categories', 'data-where': 'category=' + r.category, 'data-field': 'share'}}],
+    tip: [r.category, 'Doanh thu sau giảm giá: ' + ec.moneyFull(r.net), 'Tỷ trọng doanh thu: ' + ec.pct(r.share), 'Số lượng bán: ' + ec.int(r.units), ec.state.cat === r.category ? 'Bấm lần nữa để bỏ lọc' : 'Bấm để lọc Top 10 theo nhóm này']
+  })), {onClick: it => { ec.state.cat = ec.state.cat === it.label ? '' : it.label; ecRedrawFilters(); }});
+});
+
+dash.draw('funnel', el => {
+  const d = dash.data('funnel_steps');
+  if (!ec.ready(el, d)) return;
+  ec.bars(el, d.data.map(r => ({
+    label: r.label,
+    metaWarn: r.biggest_drop,
+    meta: r.conversion == null ? [{text: 'Điểm bắt đầu'}]
+      : [{text: ec.pct(r.conversion), mark: {'data-source': 'funnel_steps', 'data-where': 'step=' + r.step, 'data-field': 'conversion'}}, {text: r.biggest_drop ? ' đi tiếp · rời bỏ nhiều nhất' : ' đi tiếp từ bước trước'}],
+    segments: [{value: r.sessions, color: dash.colors[0]}],
+    value: [{text: ec.int(r.sessions), mark: {'data-source': 'funnel', 'data-where': 'step=' + r.step, 'data-field': 'sessions'}}, {text: ' phiên', cls: 'muted'}],
+    tip: [r.label, 'Số phiên: ' + ec.int(r.sessions), r.conversion == null ? 'Bước đầu của phễu' : 'Đi tiếp từ bước trước: ' + ec.pct(r.conversion), r.conversion == null ? '' : 'Rời bỏ ở bước này: ' + ec.pct(r.drop), 'So với số phiên xem hàng: ' + ec.pct(r.overall)].filter(Boolean)
+  })));
+});
+
+dash.draw('pay', el => {
+  const d = dash.data('payment_methods');
+  if (!ec.ready(el, d)) return;
+  ec.bars(el, d.data.map(r => ({
+    label: r.label,
+    meta: [{text: ec.int(r.total) + ' giao dịch', mark: {'data-source': 'payment_methods', 'data-where': 'payment_method=' + r.payment_method, 'data-field': 'total'}}],
+    segments: [{value: r.success, color: 'var(--color-ok)'}, {value: r.failed, color: 'var(--color-bad)'}],
+    value: [{text: ec.pct(r.rate), mark: {'data-source': 'payment_methods', 'data-where': 'payment_method=' + r.payment_method, 'data-field': 'rate'}}, {text: ' thành công', cls: 'muted'}],
+    tip: [r.label, 'Thành công: ' + ec.int(r.success), 'Thất bại: ' + ec.int(r.failed), 'Tỷ lệ thành công: ' + ec.pct(r.rate)]
+  })));
+});
+
+dash.draw('rules-body', tb => {
+  const d = dash.data('rules');
+  if (!ec.ready(tb, d)) { tb.replaceChildren(); return; }
+  tb.replaceChildren(...d.data.slice(0, 10).map(r => {
+    const tr = document.createElement('tr'); tr.setAttribute('data-key', r.rank);
+    const cells = [[r.if_bought, ''], [r.also_bought, ''], [ec.pct(r.confidence), 'num'], [ec.dec1(r.lift) + '×', 'num'], [ec.pct(r.support), 'num']];
+    for (const [t, c] of cells) { const td = document.createElement('td'); td.textContent = t; if (c) td.className = c; tr.append(td); }
+    return tr;
+  }));
+});
+
+function ecTimeChart(el, opts) {
+  const d = dash.data('trend');
+  if (!ec.ready(el, d)) return;
+  const step = 10 * 60 * 1000;
+  const rows = d.data.map(r => ({t: new Date(r.bucket), v: +r[opts.field], r})).sort((a, b) => a.t - b.t);
+  const W = Math.max(280, el.clientWidth), H = opts.height;
+  const y = d3.scaleLinear([0, d3.max(rows, r => r.v) || 1], [H - 26, 10]).nice();
+  const ticks = y.ticks(opts.ticks);
+  const ml = 12 + 7 * d3.max(ticks, t => opts.tick(t).length);
+  const x = d3.scaleUtc([rows[0].t, new Date(+rows[rows.length - 1].t + step)], [ml, W - 10]);
+  const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', opts.aria);
+  const promo = rows.filter(r => r.r.phase === 'promo');
+  if (promo.length) {
+    const x0 = x(promo[0].t), x1 = x(new Date(+promo[promo.length - 1].t + step));
+    svg.append('rect').attr('x', x0).attr('y', 4).attr('width', x1 - x0).attr('height', H - 30).style('fill', 'var(--cds-chart-muted)').style('opacity', 0.22);
+    if (opts.promoLabel) svg.append('text').attr('x', x0 + 6).attr('y', 18).text('Khuyến mãi');
+  }
+  svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', ml).attr('x2', W - 10).attr('y1', t => y(t)).attr('y2', t => y(t)).style('stroke', 'var(--cds-chart-grid)');
+  svg.append('g').selectAll('text').data(ticks).join('text').attr('x', ml - 8).attr('y', t => y(t) + 4).attr('text-anchor', 'end').text(opts.tick);
+  const hours = x.ticks(d3.utcHour.every(W < 480 ? 2 : 1));
+  svg.append('g').selectAll('text').data(hours).join('text').attr('x', t => x(t)).attr('y', H - 6).attr('text-anchor', 'middle').text(d3.utcFormat('%H:%M'));
+  svg.append('line').attr('x1', ml).attr('x2', W - 10).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
+  const mid = r => x(new Date(+r.t + step / 2));
+  if (opts.kind === 'line') {
+    svg.append('path').datum(rows).attr('d', d3.area().x(mid).y0(y(0)).y1(r => y(r.v))).style('fill', dash.colors[0]).style('opacity', 0.12);
+    svg.append('path').datum(rows).attr('d', d3.line().x(mid).y(r => y(r.v))).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2);
+    const peak = rows.reduce((a, b) => b.v > a.v ? b : a);
+    svg.append('circle').attr('cx', mid(peak)).attr('cy', y(peak.v)).attr('r', 4).style('fill', dash.colors[0]).style('stroke', 'var(--color-bg)').style('stroke-width', 2);
+    if (W >= 560) svg.append('text').attr('x', Math.min(mid(peak) + 8, W - 90)).attr('y', y(peak.v) - 8).text('Cao nhất ' + opts.tick(peak.v));
+  } else {
+    const bw = Math.max(2, (x(new Date(+rows[0].t + step)) - x(rows[0].t)) - 2);
+    svg.append('g').selectAll('path').data(rows).join('path')
+      .attr('d', r => { const x0 = x(r.t) + 1, y0 = y(0), y1 = y(r.v), rr = Math.min(3, (y0 - y1) / 2, bw / 2); return `M${x0},${y0}V${y1 + rr}Q${x0},${y1} ${x0 + rr},${y1}H${x0 + bw - rr}Q${x0 + bw},${y1} ${x0 + bw},${y1 + rr}V${y0}Z`; })
+      .style('fill', dash.colors[0]);
+  }
+  const cross = svg.append('line').attr('y1', 6).attr('y2', H - 26).style('stroke', 'var(--cds-chart-reference)').style('opacity', 0);
+  const tip = ec.makeTip(el);
+  const fmtT = d3.utcFormat('%H:%M');
+  svg.append('rect').attr('x', ml).attr('y', 0).attr('width', W - 10 - ml).attr('height', H - 20).style('fill', 'transparent')
+    .on('pointermove', e => {
+      const [px] = d3.pointer(e);
+      const r = rows[Math.max(0, Math.min(rows.length - 1, Math.floor((x.invert(px) - rows[0].t) / step)))];
+      cross.attr('x1', mid(r)).attr('x2', mid(r)).style('opacity', 1);
+      const k = W / el.clientWidth;
+      ec.showTip(el, tip, [fmtT(r.t) + '–' + fmtT(new Date(+r.t + step)) + (r.r.phase === 'promo' ? ' · khuyến mãi' : ''), 'Doanh thu sau giảm giá: ' + ec.money(r.r.net), 'Đơn hợp lệ: ' + ec.int(r.r.orders), 'Sản phẩm bán: ' + ec.int(r.r.units)], mid(r) / k, y(r.v) / k);
+    })
+    .on('pointerleave', () => { cross.style('opacity', 0); tip.hidden = true; });
+  el.replaceChildren(svg.node(), tip);
+}
+dash.draw('trend-rev', el => ecTimeChart(el, {field: 'net', height: 230, ticks: 5, kind: 'line', promoLabel: true, tick: v => ec.int(Math.round(v / 1e6)), aria: 'Biểu đồ đường doanh thu sau giảm giá mỗi 10 phút, tăng mạnh trong giai đoạn khuyến mãi'}));
+dash.draw('trend-orders', el => ecTimeChart(el, {field: 'orders', height: 130, ticks: 3, kind: 'bar', tick: v => ec.int(v), aria: 'Biểu đồ cột số đơn hợp lệ mỗi 10 phút'}));
+</script>
+</div>
+
+<script>
+(() => {
+  const sel = document.getElementById('run-select'), updated = document.getElementById('updated'), banner = document.getElementById('banner');
+  let run = new URLSearchParams(location.search).get('run'), lastW = window.innerWidth;
+  const stamp = d3.utcFormat('%H:%M %d/%m/%Y');
+  async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status + ' ' + r.statusText); return r.json(); }
+  async function loadRuns() {
+    const runs = await getJSON('data/runs.json');
+    sel.replaceChildren(...runs.map(r => new Option(r.run_id + (r.rows_processed ? ` · ${ec.int(r.rows_processed)} dòng` : ''), r.run_id)));
+    if (!run || !runs.some(r => r.run_id === run)) run = (runs[0] || {}).run_id;
+    sel.value = run || '';
+  }
+  async function load() {
+    if (!run) return;
+    try {
+      const data = await getJSON('data/' + encodeURIComponent(run) + '.json');
+      dash._set(data, 'ok', null);
+      banner.hidden = true;
+      updated.textContent = 'Dữ liệu mock tạo lúc ' + stamp(new Date(data.generated_at)) + ' (UTC)';
+    } catch (e) {
+      dash._set(null, 'error', e.message);
+      banner.textContent = 'Không tải được dữ liệu mock: ' + e.message + '.';
+      banner.hidden = false;
+    }
+  }
+  sel.addEventListener('change', () => {
+    run = sel.value; ec.state.cat = '';
+    const u = new URL(location.href); u.searchParams.set('run', run); history.replaceState(null, '', u);
+    dash._set(null, 'loading', null); load();
+  });
+  window.addEventListener('resize', () => {
+    if (Math.abs(window.innerWidth - lastW) < 8) return;
+    lastW = window.innerWidth; clearTimeout(window.__rz); window.__rz = setTimeout(() => dash._set(null, 'ok', null), 150);
+  });
+  loadRuns().then(load).catch(e => { banner.textContent = 'Không tải được danh sách lần chạy mock: ' + e.message; banner.hidden = false; dash._set(null, 'error', e.message); });
+})();
+</script>
+</body>
+</html>
